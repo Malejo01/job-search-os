@@ -81,12 +81,13 @@ test.describe("Flujo 461: Postularme integra «Preparar mi postulación»", () =
     await expect(page.getByTestId("descargar-base")).toBeVisible();
     await expect(page.getByTestId("postular-formulario")).toBeVisible();
     await expect(page.getByTestId("postular-checklist").getByRole("listitem")).toHaveCount(5);
-    // Adaptar y versiones van juntas: o están las dos (adaptación encendida) o ninguna
-    const adaptar = await page.getByTestId("postular-tailor").count();
+    // Adaptar y versiones van juntas: o están las dos (adaptación encendida) o ninguna. Las versiones salen del
+    // servidor; «Adaptar» es un chunk que se carga después (lazy): se espera a que aparezca, no se cuenta al vuelo
     const versiones =
       (await page.getByTestId("descargar-adaptada").count()) +
       (await page.getByTestId("descargar-adaptada-vacia").count());
-    expect(adaptar > 0).toBe(versiones > 0);
+    if (versiones > 0) await expect(page.getByTestId("postular-tailor")).toBeVisible();
+    else await expect(page.getByTestId("postular-tailor")).toHaveCount(0);
     // Un solo botón de salida a la vista, el del encabezado
     const salida = page.getByRole("link", { name: /Ir a postularme/ }).filter({ visible: true });
     await expect(salida).toHaveCount(1);
