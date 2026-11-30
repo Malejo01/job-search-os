@@ -127,7 +127,8 @@ test.describe("Flujo 63: requisitos del aviso", () => {
     try {
       await evaluateWithDecision(jobId, { checklist: CHECKLIST });
       await login(page);
-      await page.goto(`/jobs/${jobId}`);
+      // R35-01: la tabla de requisitos está en la pestaña Requisitos y las habilidades en la suya
+      await page.goto(`/jobs/${jobId}?tab=requisitos`);
       const section = page.getByRole("region", { name: "Requisitos del aviso" });
       await expect(section.getByTestId("requisitos-titular")).toContainText(
         "Coinciden 1 de 3 requisitos excluyentes y 1 sin confirmar",
@@ -141,11 +142,12 @@ test.describe("Flujo 63: requisitos del aviso", () => {
       await expect(
         section.getByRole("button", { name: "Cargar mi nivel de Docker" }),
       ).toBeVisible();
-      // Las habilidades que solo nombra el aviso van en su sección «Habilidades» (R30-09)
-      await expect(page.getByTestId("seccion-habilidades")).toContainText("Mencionada en el aviso");
       await expect(section.getByTestId("requisitos-descarte")).toContainText(
         "Hoy no coincide: Inglés avanzado (en tu perfil: B2)",
       );
+      // Las habilidades que solo nombra el aviso van en su sección «Habilidades» (R30-09)
+      await page.goto(`/jobs/${jobId}?tab=habilidades`);
+      await expect(page.getByTestId("seccion-habilidades")).toContainText("Mencionada en el aviso");
     } finally {
       await deleteJob(jobId);
     }
@@ -177,10 +179,9 @@ test.describe("Flujo 63: requisitos del aviso", () => {
         },
       });
       await login(page);
-      await page.goto(`/jobs/${jobId}`);
-      // R30-09: la habilidad que solo nombra el aviso va en «Habilidades»
+      await page.goto(`/jobs/${jobId}?tab=habilidades`);
+      // R30-09: la habilidad que solo nombra el aviso va en «Habilidades» (R35-01: pestaña abierta, sin plegar)
       const section = page.getByTestId("seccion-habilidades");
-      await section.locator("summary").click();
       await expect(
         section.getByRole("link", { name: "Cargá tu nivel de Cosa Rara" }),
       ).toHaveAttribute("href", "/settings/skills");
@@ -213,7 +214,7 @@ test.describe("Flujo 63: requisitos del aviso", () => {
         },
       });
       await login(page);
-      await page.goto(`/jobs/${jobId}`);
+      await page.goto(`/jobs/${jobId}?tab=requisitos`);
       const section = page.getByRole("region", { name: "Requisitos del aviso" });
       await expect(
         section.getByRole("link", { name: "Completá este dato en Tu perfil: 5 años" }),
@@ -241,6 +242,9 @@ test.describe("Flujo 63: requisitos del aviso", () => {
         await page.goto(`/jobs/${id}`);
         await expect(page.getByTestId("como-encaja-veredicto")).toBeVisible();
         await expect(page.getByRole("region", { name: "Requisitos del aviso" })).toHaveCount(0);
+        // R35-01: tampoco en la pestaña Requisitos
+        await page.goto(`/jobs/${id}?tab=requisitos`);
+        await expect(page.getByRole("region", { name: "Requisitos del aviso" })).toHaveCount(0);
       }
     } finally {
       await deleteJob(sin);
@@ -263,7 +267,7 @@ test.describe("Flujo 63: requisitos del aviso", () => {
         },
       });
       await login(page);
-      await page.goto(`/jobs/${jobId}`);
+      await page.goto(`/jobs/${jobId}?tab=requisitos`);
       const section = page.getByRole("region", { name: "Requisitos del aviso" });
       await expect(section.getByTestId("requisitos-titular")).toHaveText(
         "No hay requisitos verificables; mirá la lista",

@@ -62,6 +62,8 @@ test.describe("Flujo 90: A tu favor / Te falta o te frena", () => {
     await expect(page.getByTestId("como-encaja")).toBeVisible();
     await expect(page.getByTestId("fit-favor")).toHaveCount(0);
     await expect(page.getByTestId("fit-falta")).toHaveCount(0);
+    // R35-01: «Cómo se calculó» está en la pestaña Requisitos
+    await page.goto(`/jobs/${jobId}?tab=requisitos`);
     await expect(page.getByTestId("seccion-como-se-calculo")).toContainText("Riesgo ficticio");
   });
 

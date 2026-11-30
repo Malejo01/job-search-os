@@ -34,9 +34,8 @@ test.describe("Preparar mi postulación", () => {
     page,
   }) => {
     await login(page);
-    await page.goto(`/jobs/${conUrl}`);
-    // R30-10: «Preparar mi postulación» es una sección plegable del detalle; el CV va por su enlace
-    await page.getByTestId("seccion-preparar").locator("summary").click();
+    // R35-01: «Preparar mi postulación» vive en la pestaña Postularme (abierta); el CV va por su enlace
+    await page.goto(`/jobs/${conUrl}?tab=postularme`);
     await page.getByRole("link", { name: "Revisar mi CV para esta oferta" }).click();
     await expect(page).toHaveURL(new RegExp(`/jobs/${conUrl}/postular$`));
     await expect(

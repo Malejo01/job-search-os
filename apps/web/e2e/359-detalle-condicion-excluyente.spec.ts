@@ -96,7 +96,7 @@ test.describe("Flujo 359: detalle con condición excluyente", () => {
     // Lo que más pesa: la condición primero; el dato sin cargar no es «No coincide»
     await expect(encaja.getByTestId("encaja-anos")).toContainText("Sin confirmar");
     await expect(encaja.getByTestId("encaja-anos")).not.toContainText("No coincide");
-    // La aclaración fija se ve sin abrir nada
+    // La aclaración fija se ve sin abrir nada (R35-01: sigue en el Resumen, junto al veredicto)
     await expect(page.getByTestId("afinidad-aclaracion")).toBeVisible();
     // Frases prohibidas fuera
     const cuerpo = page.locator("body");

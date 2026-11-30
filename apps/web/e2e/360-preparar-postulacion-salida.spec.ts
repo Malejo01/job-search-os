@@ -38,15 +38,16 @@ test.describe("Flujo 360: preparar mi postulación y botón de salida", () => {
       page.getByText(/Tu postulación no se envía desde/).filter({ visible: true }),
     ).toHaveCount(1);
 
+    // R35-01: «Preparar mi postulación» vive en la pestaña Postularme, abierta (sin sección plegable)
+    await expect(page.getByTestId("seccion-preparar")).toHaveCount(0);
+    await page.getByRole("tab", { name: /Postularme/ }).click();
     const seccion = page.getByTestId("seccion-preparar");
     await expect(seccion).toHaveCount(1);
-    await expect(seccion.getByText("Nada se envía desde acá")).toBeHidden();
-    await seccion.locator("summary").click();
     await expect(seccion.getByText(/Nada se envía desde acá/)).toBeVisible();
     await expect(seccion.locator("ol > li")).toHaveCount(5);
   });
 
-  test("celular: el botón queda arriba y fijo; al volver pregunta y no marca solo", async ({
+  test("celular: el botón queda abajo y fijo; al volver pregunta y no marca solo", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 800 });
@@ -54,11 +55,14 @@ test.describe("Flujo 360: preparar mi postulación y botón de salida", () => {
     await page.goto(`/jobs/${jobId}`);
     const barra = page.getByTestId("salida-cel");
     await expect(barra).toBeVisible();
+    const antes = (await barra.boundingBox())!;
     await page.mouse.wheel(0, 1200);
+    // R35-01: fijo abajo (en el detalle del celular no hay barra de navegación) y sin moverse al scrollear
     const caja = (await barra.boundingBox())!;
-    expect(caja.y).toBeLessThanOrEqual(1);
-    // No tapa la barra de navegación de abajo
-    expect(caja.y + caja.height).toBeLessThan(400);
+    expect(Math.abs(caja.y - antes.y)).toBeLessThanOrEqual(1);
+    expect(caja.y).toBeGreaterThan(800 / 2);
+    expect(caja.y + caja.height).toBeLessThanOrEqual(800);
+    await expect(page.getByTestId("tabbar")).toHaveCount(0);
 
     // Sin abrir el sitio externo (bloqueado en e2e): el estado no cambia solo
     expect(await jobStatus(jobId)).toBe("evaluada");

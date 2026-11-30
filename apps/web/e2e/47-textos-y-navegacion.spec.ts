@@ -150,7 +150,8 @@ test.describe("Flujo 47: textos y navegación", () => {
     await expect(page.getByRole("heading", { name: "Lo importante para decidir" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Cómo encaja" })).toBeVisible();
     await expect(page.locator("body")).not.toContainText(OLD_TEXTS);
-    // A-10: el detalle del puntaje queda plegado en «Cómo se calculó»
+    // A-10: el detalle del puntaje queda plegado en «Cómo se calculó» (R35-01: pestaña Requisitos)
+    await page.getByRole("tab", { name: /Requisitos/ }).click();
     await expect(page.getByText("Puntaje de la IA")).toBeHidden();
     await page.getByText("Cómo se calculó", { exact: true }).click();
     await expect(page.getByText("Puntaje de la IA")).toBeVisible();

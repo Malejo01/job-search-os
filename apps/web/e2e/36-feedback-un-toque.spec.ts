@@ -31,7 +31,8 @@ test.describe("Flujo 36: feedback de un toque", () => {
     await createEvaluation(mismo, { score: 9.3 });
     creados.push(mismo);
     await login(page);
-    await page.goto(`/jobs/${mismo}`);
+    // R35-01: la valoración vive en la pestaña Requisitos
+    await page.goto(`/jobs/${mismo}?tab=requisitos`);
     await page
       .getByRole("group", { name: "¿Te sirve esta evaluación?" })
       .getByRole("button", { name: "No, no me sirve", exact: true })
@@ -65,7 +66,7 @@ test.describe("Flujo 36: feedback de un toque", () => {
     await createEvaluation(motivo, { score: 9.2 });
     creados.push(motivo);
     await login(page);
-    await page.goto(`/jobs/${motivo}`);
+    await page.goto(`/jobs/${motivo}?tab=requisitos`);
     await page
       .getByRole("group", { name: "¿Te sirve esta evaluación?" })
       .getByRole("button", { name: "No, no me sirve", exact: true })
@@ -122,7 +123,7 @@ test.describe("Flujo 36: feedback de un toque", () => {
 
   test("detalle: 'No' con motivo persiste al recargar", async ({ page }) => {
     await login(page);
-    await page.goto(`/jobs/${detalle}`);
+    await page.goto(`/jobs/${detalle}?tab=requisitos`);
     const grupo = page.getByRole("group", { name: "¿Te sirve esta evaluación?" });
     const no = grupo.getByRole("button", { name: "No, no me sirve", exact: true });
     await expect(no).toHaveAttribute("aria-pressed", "false");
@@ -157,7 +158,7 @@ test.describe("Flujo 36: feedback de un toque", () => {
 
   test("el score numérico no pisa el veredicto ni la nota", async ({ page }) => {
     await login(page);
-    await page.goto(`/jobs/${detalle}`);
+    await page.goto(`/jobs/${detalle}?tab=requisitos`);
     await page.getByText("Proponer otro puntaje").click();
     await page.getByLabel("Tu puntaje (0–10)").fill("6");
     await expect(page.getByLabel("Nota")).toHaveValue("El puntaje no me parece justo");
@@ -171,7 +172,7 @@ test.describe("Flujo 36: feedback de un toque", () => {
 
   test("volver a tocar 'No' lo quita", async ({ page }) => {
     await login(page);
-    await page.goto(`/jobs/${detalle}`);
+    await page.goto(`/jobs/${detalle}?tab=requisitos`);
     const no = page
       .getByRole("group", { name: "¿Te sirve esta evaluación?" })
       .getByRole("button", { name: "No, no me sirve", exact: true });
@@ -189,6 +190,8 @@ test.describe("Flujo 36: feedback de un toque", () => {
     const item = page.getByRole("main").getByRole("listitem").filter({ hasText: tituloTarjeta });
     await item.getByRole("link", { name: /abrir el detalle/i }).click();
     await expect(page).toHaveURL(new RegExp(`/jobs/${tarjeta}`));
+    // R35-01: la valoración vive en la pestaña Requisitos
+    await page.getByRole("tab", { name: /Requisitos/ }).click();
     const si = page
       .getByRole("group", { name: "¿Te sirve esta evaluación?" })
       .getByRole("button", { name: "Sí, me sirve", exact: true });

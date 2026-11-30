@@ -219,7 +219,8 @@ test.describe("Flujo 445: ensayo de punta a punta (R34-05)", () => {
   });
 
   test("3. evaluación con una pregunta de un toque, y guardar la oferta", async () => {
-    await page.goto(`/jobs/${jobId}`);
+    // R35-01: la pregunta de un toque está en la tabla de la pestaña Requisitos
+    await page.goto(`/jobs/${jobId}?tab=requisitos`);
     await expect(page.getByRole("heading", { level: 1 })).toContainText(TITULO);
     if (JOB_CARD_MODE === "testers") {
       const grupo = page.getByRole("group", { name: `Tu respuesta sobre: ${FILA}` });

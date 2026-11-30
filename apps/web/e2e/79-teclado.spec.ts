@@ -400,9 +400,8 @@ test.describe("Flujo 79: navegación solo con teclado", () => {
     const { skillId, skillName, skillJobId } = prepared;
     try {
       await login(page);
-      await page.goto(`/jobs/${skillJobId}`);
-      // R30-09: las habilidades van en su sección plegable (se abre con el teclado, Enter sobre el resumen)
-      await page.getByTestId("seccion-habilidades").locator("summary").click();
+      // R35-01: las habilidades van en su pestaña (abierta, sin sección plegable)
+      await page.goto(`/jobs/${skillJobId}?tab=habilidades`);
       const open = page.getByRole("button", { name: `Cargar mi nivel de ${skillName}` });
       await reach(page, open, "Cargar mi nivel de la skill");
       await page.keyboard.press("Enter");
