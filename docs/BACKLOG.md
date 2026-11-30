@@ -2376,3 +2376,23 @@ Informe de la tanda: [`docs/beta/informe-r34.md`](beta/informe-r34.md). Pasos ma
 
 ### R34 · Cierre de la tanda
 `estado:` en rama (27/11) · `ronda/r34-cierre`
+
+## Bloque 53 · Tanda R35 «Pantallas más claras» (30/11)
+
+Informe de la tanda: [`docs/beta/informe-r35.md`](beta/informe-r35.md). Pasos manuales: [`docs/beta/pasos-manuales-r35.md`](beta/pasos-manuales-r35.md). Plan: [`docs/beta/plan-r35.md`](beta/plan-r35.md). Cadena sobre `origin/ronda/r35-base`; ningún PR mergeado por agentes. Sin migraciones, sin variables, sin dependencias nuevas; USD 0. Orden de la cadena: `r35-02-plantillas` → `r35-04-mercado` → `r35-01-detalle` → `r35-03-cv-editor` → `r35-06-equipo` → `r35-05-postularme` → `r35-07-recorrido` → `r35-08-calidad` → `r35-cierre`; se revisa entera.
+
+### Pedido
+- **R35-01** · Detalle de una oferta con encabezado fijo y pestañas Resumen · Requisitos · Habilidades · Postularme en la URL (`?tab=`), patrón ARIA y links sin JavaScript · `estado:` en rama (30/11) · `ronda/r35-01-detalle`
+- **R35-02** · Tres plantillas del CV (Clásica, Moderna y Compacta) en PDF y DOCX, `plantilla=` en las descargas, ADR-050 · `estado:` en rama (30/11) · `ronda/r35-02-plantillas`
+- **R35-03** · «Tu CV» como editor con vista previa (dos columnas en la computadora; Editar · Ver · Descargar en el celular) y la puerta para quien solo hizo el alta · `estado:` en rama (30/11) · `ronda/r35-03-cv-editor`
+- **R35-04** · Gráficos de `/market` en SVG del servidor, con «Ver como tabla» · `estado:` en rama (30/11) · `ronda/r35-04-mercado`
+- **R35-05** · «Preparar mi postulación» en la pestaña Postularme, con selector de plantilla; la ruta vieja redirige · `estado:` en rama (30/11) · `ronda/r35-05-postularme`
+- **R35-06** · Panel de equipo de solo lectura en `/equipo` para admins y testers · `estado:` en rama (30/11) · `ronda/r35-06-equipo`
+- **R35-07** · `/recorrido` al día: estado del informe de revisión por pantalla, bloque «Tu informe» y las tareas nuevas · `estado:` en rama (30/11) · `ronda/r35-07-recorrido`
+- **R35-08** · Calidad y cierre: auditoría de legibilidad y axe de las pantallas tocadas (e2e 486), capturas (489), First Load, suites en verde · `estado:` en rama (30/11) · `ronda/r35-08-calidad` y `ronda/r35-cierre`
+
+### Pendientes que salen de la tanda
+- Uso por carrera en `/equipo` para testers: pide una función nueva (migración 0094 con RLS 0078), no escrita.
+- `/market`: «Desde dónde» con las cuatro categorías del plan, mínimo y máximo de sueldos, variación a 14 días y «Ver todas» con datos: piden cambios en el pipeline del mercado y guardar historial.
+- First Load de `/jobs/[id]` (+31 kB) y `/market` (+26 kB) por Framer Motion y el panel de Postularme: decidir si la animación pasa a CSS.
+- `/api/cv/docx` sin límite de ritmo (ya era así).
