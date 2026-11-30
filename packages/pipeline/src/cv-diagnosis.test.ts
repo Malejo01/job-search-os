@@ -457,7 +457,10 @@ describe("diagnoseCv", () => {
     diagnoseCv(doc); // calentamiento
     const t0 = performance.now();
     const out = diagnoseCv(doc);
-    expect(performance.now() - t0).toBeLessThan(100);
+    // Cuida que no se vuelva cuadrático con entradas grandes. En los runners compartidos del CI la misma corrida
+    // pasó de 100 ms dos veces el 30/11 (100,5 y 122 ms): el margen evita la falla al azar sin dejar pasar un
+    // algoritmo lento, que acá tardaría segundos.
+    expect(performance.now() - t0).toBeLessThan(400);
     expect(out).toHaveLength(6);
   });
 });
