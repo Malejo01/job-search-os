@@ -57,7 +57,7 @@ test("marcar pantallas sube el número y sobrevive a recargar; desmarcar y empez
 test("un valor guardado roto o con pantallas que no existen se ignora", async ({ page }) => {
   await loginAsSecondUser(page);
   await page.goto("/recorrido");
-  const key = `jso-recorrido:r26:${E2E_B_USER_ID}`;
+  const key = `jso-recorrido:r36:${E2E_B_USER_ID}`;
   await page.evaluate((k) => localStorage.setItem(k, "esto no es json"), key);
   await page.reload();
   await expect(page.getByTestId("recorrido-progreso")).toHaveText(progreso(0));

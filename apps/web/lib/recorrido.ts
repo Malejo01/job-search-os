@@ -75,11 +75,11 @@ export const RECORRIDO_SCREENS: readonly RecorridoScreen[] = [
     id: "match-lista",
     group: "match",
     title: "Lista de ofertas",
-    what: "Todas las ofertas que llegaron, ordenadas para que veas primero las que más te sirven.",
+    what: "Todas tus ofertas, con pestañas por estado, chips para filtrar y el sello de afinidad en cada tarjeta.",
     look: [
-      "Que cada tarjeta se lea de un vistazo: puesto, empresa y sello de afinidad.",
-      "Que los filtros se entiendan y que al usarlos la lista cambie.",
-      "Que una oferta descartada se vea distinta de una que conviene mirar.",
+      "Que cada tarjeta se lea de un vistazo: puesto, empresa, sello con número («Afinidad alta · 7,4/10») y, si hay, la línea «Sin confirmar: …».",
+      "Que las pestañas (Por revisar, Guardadas, Ya me postulé, Descartadas y Todas) y los chips con su número cambien la lista y el contador.",
+      "Que «Guardar» y «Descartar» respondan al toque y que «Deshacer» devuelva la oferta descartada.",
     ],
     route: "/jobs",
     open: { kind: "route" },
@@ -89,17 +89,18 @@ export const RECORRIDO_SCREENS: readonly RecorridoScreen[] = [
   {
     id: "match-oferta",
     group: "match",
-    title: "Oferta con el sello abierto",
-    what: "El detalle de una oferta, con el sello de afinidad y cómo se compone el puntaje.",
+    title: "Oferta: Resumen y sello",
+    what: "La pestaña Resumen de una oferta: el sello de afinidad, «Lo importante para decidir» y la oferta en pocas palabras.",
     look: [
-      "Tocá el sello: que se abra «Cómo se compone el puntaje» y se entienda cada barra.",
-      "Que las palabras (por ejemplo «a tu favor») no suenen a promesa de trabajo.",
-      "Que se vea claro qué podés hacer después: guardar, descartar o preparar.",
+      "Tocá el sello: que «Cómo calculamos la afinidad» diga qué sale del aviso, qué de tu perfil y qué está sin confirmar.",
+      "Que «Lo importante para decidir» muestre siempre sus 7 filas y diga «No especificado» cuando el aviso no lo dice.",
+      "Que «La oferta en pocas palabras», «Qué vas a hacer» y «Qué buscan» se lean en español y no agreguen nada que el aviso no diga.",
     ],
     route: "/jobs/[id]",
     open: { kind: "job" },
     listRoute: "/jobs",
-    howTo: "Todavía no tenés ofertas: sumá una desde «Cargar oferta» en Ofertas y volvé acá.",
+    howTo:
+      "Todavía no tenés ofertas: sumá una desde «+ Agregar una oferta» en Ofertas y volvé acá.",
   },
   {
     id: "match-pestanas",
@@ -108,28 +109,46 @@ export const RECORRIDO_SCREENS: readonly RecorridoScreen[] = [
     what: "El detalle de una oferta ordenado en cuatro pestañas: Resumen, Requisitos, Habilidades y Postularme.",
     look: [
       "Que cada pestaña se entienda por su nombre y por el número que lleva.",
-      "Que al recargar o compartir el link se vuelva a la misma pestaña.",
-      "Que en el celular el botón de salida al aviso quede a mano y no tape nada.",
+      "Que al bajar el encabezado se achique a una línea y «Guardar» siga a mano.",
+      "Que al recargar o compartir el link se vuelva a la misma pestaña y que en el celular «Ir a postularme» quede abajo sin tapar nada.",
     ],
     route: "/jobs/[id]",
     open: { kind: "job" },
     listRoute: "/jobs",
-    howTo: "Todavía no tenés ofertas: sumá una desde «Cargar oferta» en Ofertas y volvé acá.",
+    howTo:
+      "Todavía no tenés ofertas: sumá una desde «+ Agregar una oferta» en Ofertas y volvé acá.",
   },
   {
-    id: "match-condiciones",
+    id: "match-requisitos",
     group: "match",
-    title: "Condiciones de la oferta",
-    what: "Dentro de la oferta, el bloque «Condiciones laborales»: lo que el aviso dice y lo que no.",
+    title: "Requisitos y preguntas de un toque",
+    what: "La pestaña Requisitos: cada requisito con lo que pide el aviso, lo que dice tu perfil y su estado.",
     look: [
-      "Que lo que el aviso no dice figure como «no informado» y no como un dato inventado.",
-      "Que sueldo, modalidad y lugar se lean sin tener que adivinar.",
-      "Que el bloque no se mezcle con el puntaje: una cosa es la oferta y otra, cuánto te sirve.",
+      "Que «Coincide», «Sin confirmar» y «No coincide» se distingan por el texto y el ícono, no solo por el color.",
+      "En una fila «Sin confirmar», respondé «¿Tenés esto?» (Sí, No o En parte) y fijate que el estado cambie.",
+      "Al final, probá «¿Te sirve esta evaluación?» y «Proponer otro puntaje»: que quede claro que tu puntaje no cambia.",
     ],
     route: "/jobs/[id]",
     open: { kind: "job" },
     listRoute: "/jobs",
-    howTo: "Todavía no tenés ofertas: sumá una desde «Cargar oferta» en Ofertas y volvé acá.",
+    howTo:
+      "Todavía no tenés ofertas: sumá una desde «+ Agregar una oferta» en Ofertas y volvé acá.",
+  },
+  {
+    id: "match-habilidades",
+    group: "match",
+    title: "Habilidades del puesto",
+    what: "La pestaña Habilidades: las que el aviso pide para el puesto, con tu nivel o «Sin cargar».",
+    look: [
+      "Que aparezcan solo habilidades del puesto, no las que el aviso nombra al hablar de la empresa.",
+      "Que cada una diga tu nivel o «Sin cargar» y tenga un solo botón para cargarla.",
+      "Que la lista no repita habilidades ni muestre porcentajes difíciles de entender.",
+    ],
+    route: "/jobs/[id]",
+    open: { kind: "job" },
+    listRoute: "/jobs",
+    howTo:
+      "Todavía no tenés ofertas: sumá una desde «+ Agregar una oferta» en Ofertas y volvé acá.",
   },
   {
     id: "match-transparencia",
@@ -150,16 +169,33 @@ export const RECORRIDO_SCREENS: readonly RecorridoScreen[] = [
     id: "match-preparar",
     group: "match",
     title: "Preparar mi postulación",
-    what: "Ayuda para armar la postulación: respuestas, carta y CV para esa oferta. Termina en un enlace al aviso.",
+    what: "La pestaña Postularme: revisar y adaptar tu CV para esa oferta, elegir la plantilla, el formulario y el enlace al aviso.",
     look: [
-      "Que quede claro que la postulación la hacés vos, en el sitio del aviso.",
-      "Que los textos sugeridos suenen a vos y no a un robot.",
-      "Que la lista de pasos finales sirva y no sobre.",
+      "Probá «Revisar mi CV para esta oferta» y «Adaptar a esta oferta»: que nada entre a tu CV sin que lo aceptes.",
+      "Que se pueda elegir la plantilla y descargar la versión del CV para esta oferta.",
+      "Que quede claro que la postulación la hacés vos, en el sitio del aviso, con «Ir a postularme».",
     ],
     route: "/jobs/[id]/postular",
     open: { kind: "job" },
     listRoute: "/jobs",
-    howTo: "Todavía no tenés ofertas: sumá una desde «Cargar oferta» en Ofertas y volvé acá.",
+    howTo:
+      "Todavía no tenés ofertas: sumá una desde «+ Agregar una oferta» en Ofertas y volvé acá.",
+  },
+  {
+    id: "calibracion",
+    group: "match",
+    title: "Calibrar la evaluación",
+    what: "Entre 20 y 30 de tus ofertas, evaluadas con la versión nueva, para decir si cada puntaje te parece justo.",
+    look: [
+      "Marcá entre 20 y 30 ofertas variadas: distintos puestos, puntajes altos y bajos.",
+      "En cada una, respondé «¿Te sirve esta evaluación?» y, si el número no te cierra, «Proponer otro puntaje» con una nota corta.",
+      "Que se entienda que tus marcas no cambian el puntaje: sirven para mejorar la evaluación.",
+    ],
+    route: "/calibracion",
+    open: { kind: "route" },
+    listRoute: "/calibracion",
+    howTo:
+      "Si la pantalla no aparece, la ficha del aviso todavía no está prendida para tu cuenta: avisale al equipo.",
   },
   {
     id: "cv-diagnostico",
@@ -167,9 +203,9 @@ export const RECORRIDO_SCREENS: readonly RecorridoScreen[] = [
     title: "Diagnóstico del CV",
     what: "Tu CV con sus niveles: qué tiene fuerte, qué falta y qué conviene mejorar.",
     look: [
-      "Que los niveles tengan palabras que se entiendan sin explicación.",
-      "Que lo que falta venga con un paso concreto para resolverlo.",
-      "Que descargar el CV en DOCX o PDF funcione y se vea prolijo.",
+      "Que cada nivel tenga palabra y número («Sólido · 9/10», «En camino · 6/10») y que se entienda qué mide cada barra.",
+      "Que cada cosa que falta traiga su botón al paso concreto para resolverla.",
+      "Que, si el CV está incompleto, antes de descargar te pregunte si querés completarlo.",
     ],
     route: "/cv",
     open: { kind: "route" },
@@ -194,12 +230,12 @@ export const RECORRIDO_SCREENS: readonly RecorridoScreen[] = [
   {
     id: "cv-coach",
     group: "cv",
-    title: "Coach del CV",
-    what: "Una guía paso a paso para completar y mejorar tu CV.",
+    title: "Coach del CV (tengo CV)",
+    what: "El camino «Tengo CV»: lee tu CV, te hace preguntas y propone mejoras que vos aceptás o no.",
     look: [
-      "Que cada pregunta se entienda a la primera.",
-      "Que se pueda frenar y retomar sin perder lo escrito.",
-      "Que las sugerencias no inventen cosas que vos no hiciste.",
+      "Que haya un solo botón principal («Responder y seguir») y que «Saltear esta pregunta» te deje volver después.",
+      "Cerrá a mitad de camino y volvé: que «Tu CV» te ofrezca retomar el borrador sin perder nada.",
+      "Que cada mejora muestre el antes y el después y no invente cosas que no hiciste.",
     ],
     route: "/cv/coach",
     open: { kind: "route" },
@@ -209,18 +245,33 @@ export const RECORRIDO_SCREENS: readonly RecorridoScreen[] = [
   {
     id: "cv-armar",
     group: "cv",
-    title: "Armá tu CV con IA",
-    what: "Una charla para armar tu CV desde cero con ayuda de la IA.",
+    title: "Armá tu CV (no tengo CV)",
+    what: "El camino «No tengo CV»: una charla para armarlo desde cero, con una revisión antes de guardar.",
     look: [
-      "Que se sepa que la IA propone y vos decidís.",
-      "Que la charla no se pierda si cerrás la pantalla.",
-      "Que el resultado final se pueda leer y corregir antes de guardarlo.",
+      "Que el avance se vea como una lista de temas y que dictar por voz no envíe la respuesta solo.",
+      "Que el resumen profesional y las habilidades blandas salgan con tus palabras y entren solo si las aceptás.",
+      "Que «Esto es lo que entendí» deje corregir, quitar con «Deshacer» y cerrar con «Guardar y ver mi CV».",
     ],
     route: "/cv/armar",
     open: { kind: "route" },
     listRoute: "/cv/armar",
     howTo:
       "Si la pantalla no aparece, esa función todavía no está encendida para tu cuenta: avisale al equipo.",
+  },
+  {
+    id: "cv-contacto",
+    group: "cv",
+    title: "Contacto, links y descarga",
+    what: "En «Tu CV», los datos de contacto, los links y la descarga en PDF o DOCX.",
+    look: [
+      "Que ciudad y país vengan marcados y el teléfono no («Incluye ciudad y país, no tu dirección»).",
+      "Que un link sin «https» no se acepte y que «Abrir para probarlo» abra el que cargaste.",
+      "Que el PDF descargado tenga el texto seleccionable y no corte una viñeta entre dos páginas.",
+    ],
+    route: "/cv",
+    open: { kind: "route" },
+    listRoute: "/cv",
+    howTo: null,
   },
   {
     id: "tracker",
@@ -478,9 +529,9 @@ export function puntosDePantalla<T extends { ruta: string | null }>(
   return puntos.filter((p) => p.ruta === base);
 }
 
-/** Clave de `localStorage` con lo ya revisado, por persona y por versión de la lista. */
+/** Clave de `localStorage` con lo ya revisado, por persona y por versión de la lista (r36: la vuelta del 30/11 empieza de cero). */
 export function recorridoKey(userId: string): string {
-  return `jso-recorrido:r26:${userId}`;
+  return `jso-recorrido:r36:${userId}`;
 }
 
 /** Lee lo guardado: solo ids de pantallas que existen; cualquier otra cosa se ignora. */
