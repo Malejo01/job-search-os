@@ -12,7 +12,9 @@ describe("docxXmlToText con XML hostil", () => {
     const xml = "<w:t ".repeat(200_000);
     const t0 = performance.now();
     const r = docxXmlToText(xml);
-    expect(performance.now() - t0).toBeLessThan(1000);
+    // Cuida que no se vuelva cuadrático (eso son decenas de segundos). En los runners compartidos del CI la misma
+    // corrida da entre 0,6 y 1 s: con 1 s justo fallaba al azar (30/11), por eso el margen.
+    expect(performance.now() - t0).toBeLessThan(3000);
     expect(r).toEqual({ ok: false, error: "empty" });
   });
 
