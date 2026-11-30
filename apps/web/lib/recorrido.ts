@@ -17,6 +17,7 @@ export const RECORRIDO_GROUPS = [
   { id: "interview", label: "Interview" },
   { id: "academy", label: "Academy" },
   { id: "plan", label: "Plan" },
+  { id: "equipo", label: "Mercado y equipo" },
   { id: "primer-uso", label: "Primer uso" },
   { id: "vacios", label: "Pantallas vacías" },
   { id: "pruebas", label: "Pruebas finales" },
@@ -101,6 +102,21 @@ export const RECORRIDO_SCREENS: readonly RecorridoScreen[] = [
     howTo: "Todavía no tenés ofertas: sumá una desde «Cargar oferta» en Ofertas y volvé acá.",
   },
   {
+    id: "match-pestanas",
+    group: "match",
+    title: "Oferta con pestañas",
+    what: "El detalle de una oferta ordenado en cuatro pestañas: Resumen, Requisitos, Habilidades y Postularme.",
+    look: [
+      "Que cada pestaña se entienda por su nombre y por el número que lleva.",
+      "Que al recargar o compartir el link se vuelva a la misma pestaña.",
+      "Que en el celular el botón de salida al aviso quede a mano y no tape nada.",
+    ],
+    route: "/jobs/[id]",
+    open: { kind: "job" },
+    listRoute: "/jobs",
+    howTo: "Todavía no tenés ofertas: sumá una desde «Cargar oferta» en Ofertas y volvé acá.",
+  },
+  {
     id: "match-condiciones",
     group: "match",
     title: "Condiciones de la oferta",
@@ -154,6 +170,21 @@ export const RECORRIDO_SCREENS: readonly RecorridoScreen[] = [
       "Que los niveles tengan palabras que se entiendan sin explicación.",
       "Que lo que falta venga con un paso concreto para resolverlo.",
       "Que descargar el CV en DOCX o PDF funcione y se vea prolijo.",
+    ],
+    route: "/cv",
+    open: { kind: "route" },
+    listRoute: "/cv",
+    howTo: null,
+  },
+  {
+    id: "cv-editor",
+    group: "cv",
+    title: "Editor del CV y plantillas",
+    what: "Tu CV en secciones que se editan, con vista previa y tres plantillas para descargar.",
+    look: [
+      "Que editar una sección se vea enseguida en la vista previa.",
+      "Que las tres plantillas (Clásica, Moderna y Compacta) se distingan y el archivo descargado salga como la vista previa.",
+      "Que la puerta «Tengo CV» o «No tengo CV» aparezca solo cuando todavía no hay nada cargado.",
     ],
     route: "/cv",
     open: { kind: "route" },
@@ -298,6 +329,36 @@ export const RECORRIDO_SCREENS: readonly RecorridoScreen[] = [
     howTo: null,
   },
   {
+    id: "mercado",
+    group: "equipo",
+    title: "Mercado",
+    what: "Qué piden las ofertas de tu carrera, en gráficos con su tabla.",
+    look: [
+      "Que cada gráfico se entienda sin leer la tabla y que la tabla tenga los mismos números.",
+      "Que con pocas ofertas diga que todavía hay pocos datos en vez de dibujar algo.",
+      "Que los colores se distingan en claro y en oscuro y que cada parte tenga su etiqueta.",
+    ],
+    route: "/market",
+    open: { kind: "route" },
+    listRoute: "/market",
+    howTo: null,
+  },
+  {
+    id: "equipo",
+    group: "equipo",
+    title: "Panel de equipo",
+    what: "Cobertura por carrera, uso, estado del informe y qué cambió, solo para mirar.",
+    look: [
+      "Que no haya ningún botón que cambie algo.",
+      "Que el filtro del informe por estado muestre solo los puntos de ese estado.",
+      "Que se entienda qué carreras están abiertas y cuáles no.",
+    ],
+    route: "/equipo",
+    open: { kind: "route" },
+    listRoute: "/equipo",
+    howTo: null,
+  },
+  {
     id: "primer-uso",
     group: "primer-uso",
     title: "Recorrido de primer uso",
@@ -397,6 +458,24 @@ export function resolveOpen(
         : (targets.interviewDoneId ?? targets.interviewActiveId);
   if (!id) return { href: screen.listRoute, resolved: false };
   return { href: screen.route.replace("[id]", encodeURIComponent(id)), resolved: true };
+}
+
+/**
+ * La ruta de una pantalla del recorrido a la altura de las rutas del informe de revisión (R35-07): se corta en el
+ * primer segmento dinámico, igual que hace `scripts/gen-informe-revision-datos.mjs` con «Cómo verlo».
+ * «/jobs/[id]/postular» -> «/jobs».
+ */
+export function rutaBase(route: string): string {
+  return route.split("[")[0]!.replace(/\/+$/, "") || "/";
+}
+
+/** Los puntos del informe que tocan una pantalla: los que comparten su ruta base. Sin ruta no hay puntos. */
+export function puntosDePantalla<T extends { ruta: string | null }>(
+  route: string,
+  puntos: readonly T[],
+): T[] {
+  const base = rutaBase(route);
+  return puntos.filter((p) => p.ruta === base);
 }
 
 /** Clave de `localStorage` con lo ya revisado, por persona y por versión de la lista. */

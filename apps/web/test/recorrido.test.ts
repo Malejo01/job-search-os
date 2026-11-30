@@ -7,8 +7,10 @@ import {
   RECORRIDO_GROUPS,
   RECORRIDO_SCREENS,
   parseReviewed,
+  puntosDePantalla,
   recorridoKey,
   resolveOpen,
+  rutaBase,
 } from "../lib/recorrido";
 
 const APP_DIR = join(__dirname, "..", "app");
@@ -52,6 +54,7 @@ describe("recorrido para revisar (R26-03)", () => {
       "interview",
       "academy",
       "plan",
+      "equipo",
       "primer-uso",
       "vacios",
       "pruebas",
@@ -89,6 +92,26 @@ describe("recorrido para revisar (R26-03)", () => {
     expect(route("interview-inicio")).toBe("/interview");
     expect(route("academy")).toBe("/academy");
     expect(route("plan")).toBe("/plan");
+    // R35-07: las pantallas nuevas
+    expect(route("match-pestanas")).toBe("/jobs/[id]");
+    expect(route("cv-editor")).toBe("/cv");
+    expect(route("mercado")).toBe("/market");
+    expect(route("equipo")).toBe("/equipo");
+  });
+
+  it("la ruta base de una pantalla coincide con la del informe y los puntos se cruzan por ella", () => {
+    expect(rutaBase("/jobs/[id]/postular")).toBe("/jobs");
+    expect(rutaBase("/jobs/[id]")).toBe("/jobs");
+    expect(rutaBase("/hoy")).toBe("/hoy");
+    expect(rutaBase("/interview/[id]")).toBe("/interview");
+    const puntos = [
+      { id: "R-01", ruta: "/jobs" },
+      { id: "S-01", ruta: null },
+      { id: "C-01", ruta: "/cv" },
+    ];
+    expect(puntosDePantalla("/jobs/[id]", puntos).map((p) => p.id)).toEqual(["R-01"]);
+    expect(puntosDePantalla("/cv", puntos).map((p) => p.id)).toEqual(["C-01"]);
+    expect(puntosDePantalla("/plan", puntos)).toEqual([]);
   });
 
   it("sin datos propios, «Abrir» cae en la lista; con datos, resuelve el id", () => {
