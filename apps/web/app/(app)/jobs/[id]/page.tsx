@@ -934,8 +934,9 @@ export default async function JobDetailPage({
         </div>
         {/* R30-03 y R30-07: marca «Guardada», Guardar/Quitar y vigencia del aviso (del pool) */}
         {/* Sin consulta extra: «Guardada» sale de la fila que ya se leyó. Solo las ofertas del pool
-            consultan la vigencia (las demás no afirman nada). */}
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 group-data-[compacto=true]:hidden">
+            consultan la vigencia (las demás no afirman nada). «Guardar» sigue a mano en la línea
+            compacta (es una de las dos acciones del encabezado); el resto de la fila se oculta. */}
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 group-data-[compacto=true]:mt-1">
           {job.fromPool ? (
             <ListingState userId={userId} jobId={job.id} title={job.title} />
           ) : (
@@ -950,7 +951,7 @@ export default async function JobDetailPage({
               target="_blank"
               rel="noopener noreferrer"
               data-testid="ver-aviso-original"
-              className="inline-flex min-h-11 items-center text-sm font-medium text-link underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
+              className="inline-flex min-h-11 items-center group-data-[compacto=true]:hidden text-sm font-medium text-link underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
             >
               {X.encabezado.verAviso}
               <span className="sr-only">{X.encabezado.verAvisoExterno}</span>

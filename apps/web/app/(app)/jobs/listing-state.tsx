@@ -33,7 +33,7 @@ export async function ListingState({
       {gone ? (
         <p
           data-testid="detalle-ya-no-figura"
-          className="flex items-start gap-1.5 text-sm font-semibold text-fg-muted"
+          className="flex items-start group-data-[compacto=true]:hidden gap-1.5 text-sm font-semibold text-fg-muted"
         >
           <Icon name="cruz" size={16} className="mt-0.5 shrink-0" />
           <span>{gone}</span>
