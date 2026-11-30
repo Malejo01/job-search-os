@@ -30,14 +30,22 @@ function CvTemplatePreview({ doc, template }: { doc: CvDocument; template: CvTem
         };
   const margin = pt(t.marginMm * MM_PT);
   const inline = t.nameAndHeadlineInline && !!doc.name && !!doc.headline;
+  // R35-08: nunca menos de 12 px en pantalla (regla de legibilidad de la R34), aunque la hoja escalada quede
+  // más chica que el PDF; el interlineado va como proporción para que acompañe al tamaño real.
   const lead = (size: number, leadPt: number): CSSProperties => ({
-    fontSize: pt(size),
-    lineHeight: pt(leadPt),
+    fontSize: `max(12px, ${pt(size)})`,
+    lineHeight: String(Math.round((leadPt / size) * 1000) / 1000),
   });
   const hasContact = doc.contact.length > 0;
   const headerRuleOnContact = hasContact;
   return (
-    <div className="overflow-x-auto rounded-card border border-zinc-200 bg-zinc-100 p-2 [color-scheme:light]">
+    // Región con scroll horizontal en pantallas angostas: enfocable con el teclado (axe scrollable-region-focusable)
+    <div
+      role="region"
+      aria-label="Vista previa del CV"
+      tabIndex={0}
+      className="overflow-x-auto rounded-card border border-zinc-200 bg-zinc-100 p-2 [color-scheme:light] focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
+    >
       {/* El contenedor define el ancho de la hoja: `cqw` de todo lo de adentro sale de acá */}
       <div className="mx-auto min-w-[34rem]" style={{ containerType: "inline-size" }}>
         <article

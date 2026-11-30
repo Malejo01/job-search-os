@@ -14,7 +14,7 @@ export function InfoTip({
   testId?: string;
 }) {
   return (
-    <details className="relative inline-block text-sm" data-testid={testId}>
+    <details className="group relative inline-block text-sm" data-testid={testId}>
       <summary className="inline-flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center rounded-pill text-link hover:text-link-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus [&::-webkit-details-marker]:hidden">
         <span aria-hidden="true" className="text-base leading-none font-bold">
           ⓘ
@@ -24,7 +24,8 @@ export function InfoTip({
       <div
         role="region"
         aria-label={term}
-        className="absolute top-full left-0 z-20 mt-1 w-64 max-w-[85vw] rounded-card border-2 border-line-strong bg-surface p-3 text-sm font-normal text-fg shadow-lg"
+        // R35-08: cerrado no ocupa lugar (a 195 px de ventana empujaba la página en horizontal)
+        className="absolute top-full left-0 z-20 mt-1 hidden w-64 group-open:block max-w-[85vw] rounded-card border-2 border-line-strong bg-surface p-3 text-sm font-normal text-fg shadow-lg"
       >
         {children}
       </div>

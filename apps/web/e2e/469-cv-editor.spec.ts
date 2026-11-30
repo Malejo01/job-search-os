@@ -98,6 +98,11 @@ test.afterAll(async () => {
 });
 
 test.describe("Flujo 469: Tu CV como editor", () => {
+  // El proyecto de Playwright corre a 390 px; salvo el test del celular, la pantalla se prueba en dos columnas
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+  });
+
   test("la puerta: sin nada y con solo el inglés del alta se ve; el editor no", async ({
     page,
   }) => {

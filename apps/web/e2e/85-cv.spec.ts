@@ -95,7 +95,8 @@ test.describe("Flujo 85: Tu CV", () => {
     page,
   }) => {
     await login(page);
-    await page.goto("/cv");
+    // R35-03: en el ancho del celular la vista previa está en la pestaña «Ver»
+    await page.goto("/cv?vista=ver");
     const preview = page.getByTestId("cv-preview");
     await expect(preview.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(preview.getByRole("heading", { name: "Experiencia", level: 2 })).toBeVisible();
@@ -108,7 +109,7 @@ test.describe("Flujo 85: Tu CV", () => {
 
   test("al imprimir quedan solo la hoja: sin nav, encabezado ni pie", async ({ page }) => {
     await login(page);
-    await page.goto("/cv");
+    await page.goto("/cv?vista=ver");
     await page.emulateMedia({ media: "print" });
     await expect(page.getByTestId("cv-preview")).toBeVisible();
     await expect(page.locator("header")).toBeHidden();
@@ -118,7 +119,7 @@ test.describe("Flujo 85: Tu CV", () => {
 
   test("descarga el DOCX con el texto adentro; sin sesión da 401", async ({ page, request }) => {
     await login(page);
-    await page.goto("/cv");
+    await page.goto("/cv?vista=descargar");
     const downloadPromise = page.waitForEvent("download");
     await page.getByRole("link", { name: "Descargar DOCX" }).click();
     // R33-07: si al CV le falta algo, antes pregunta si completarlo; se baja igual
@@ -198,7 +199,7 @@ test.describe("Flujo 85: Tu CV", () => {
     await expect(page.getByRole("status")).toContainText("Guardado.");
     await expect(page.getByTestId("history-entry")).toContainText(LINK);
 
-    await page.goto("/cv");
+    await page.goto("/cv?vista=ver");
     const preview = page.getByTestId("cv-preview");
     await expect(preview.getByRole("heading", { name: "Proyectos", level: 2 })).toBeVisible();
     await expect(preview.getByRole("heading", { name: PROYECTO, level: 3 })).toBeVisible();

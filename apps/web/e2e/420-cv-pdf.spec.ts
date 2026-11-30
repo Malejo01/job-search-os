@@ -125,7 +125,8 @@ test.describe("Flujo 420: CV en PDF", () => {
   test("«Descargar PDF» baja CV-Nombre-Apellido.pdf y avisa mientras genera", async ({ page }) => {
     test.setTimeout(150_000);
     await login(page);
-    await page.goto("/cv");
+    // R35-03: en el ancho del celular las descargas están en la pestaña «Descargar»
+    await page.goto("/cv?vista=descargar");
     const boton = page.getByTestId("cv-descargar-pdf");
     await expect(boton).toBeVisible();
     await expect(boton).toHaveText("Descargar PDF");

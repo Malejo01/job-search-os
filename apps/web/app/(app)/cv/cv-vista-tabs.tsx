@@ -54,7 +54,7 @@ export function CvVistaTabs({
       role="tablist"
       aria-label={label}
       data-testid="cv-vista-tabs"
-      className="no-print flex gap-1 rounded-card border border-line p-1 lg:hidden"
+      className="no-print flex flex-wrap gap-1 rounded-card border border-line p-1 lg:hidden"
     >
       {tabs.map((t, i) => {
         const selected = t.id === active;

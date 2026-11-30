@@ -6,6 +6,7 @@
 export const GRAFICOS_TEXTOS = {
   verTabla: "Ver como tabla",
   tabla: {
+    region: "Tabla de datos",
     categoria: "Categoría",
     ofertas: "Ofertas",
     porcentaje: "Porcentaje",

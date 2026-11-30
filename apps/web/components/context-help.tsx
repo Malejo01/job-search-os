@@ -24,7 +24,10 @@ export function ContextHelpPanel({
 }) {
   if (ficha.estado !== "aprobada") return null;
   return (
-    <details className="relative inline-block text-sm" data-testid={`ayuda-ficha-${ficha.slug}`}>
+    <details
+      className="group relative inline-block text-sm"
+      data-testid={`ayuda-ficha-${ficha.slug}`}
+    >
       <summary className="inline-flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center rounded-pill text-link hover:text-link-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus [&::-webkit-details-marker]:hidden">
         <span
           aria-hidden="true"
@@ -37,7 +40,8 @@ export function ContextHelpPanel({
       <div
         role="region"
         aria-label={ficha.titulo}
-        className="absolute top-full left-0 z-20 mt-1 max-h-80 w-72 max-w-[85vw] overflow-y-auto rounded-card border-2 border-line-strong bg-surface p-3 text-fg shadow-lg"
+        // R35-08: cerrado no ocupa lugar (a 195 px de ventana empujaba la página en horizontal)
+        className="absolute top-full left-0 z-20 mt-1 hidden max-h-80 w-72 group-open:block max-w-[85vw] overflow-y-auto rounded-card border-2 border-line-strong bg-surface p-3 text-fg shadow-lg"
       >
         {/* R27-05: quien explica, decorativa (el título de al lado es lo que dice) */}
         <div className="flex items-center gap-2">

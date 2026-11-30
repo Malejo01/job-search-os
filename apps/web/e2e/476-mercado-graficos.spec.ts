@@ -1,6 +1,6 @@
 import * as s from "@job-search-os/db/schema";
 import { expect, test } from "@playwright/test";
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { E2E_USER_ID, deleteSeededPublicJobs, login, ownerDb } from "./helpers";
 
 /**
@@ -54,6 +54,12 @@ test.describe("Flujo 476: gráficos del mercado", () => {
       poolSinGraficos = row?.n ?? 0;
 
       const now = new Date();
+      const known = await db
+        .select({ id: s.skills.id, slug: s.skills.slug })
+        .from(s.skills)
+        .where(inArray(s.skills.slug, ["testing", "sql"]));
+      const skillId = new Map(known.map((k) => [k.slug, k.id]));
+      if (skillId.size !== 2) throw new Error("faltan skills de la taxonomía en la base e2e");
       const modalities = [
         "remoto",
         "hibrido",
@@ -65,32 +71,40 @@ test.describe("Flujo 476: gráficos del mercado", () => {
       for (let i = 0; i < 12; i++) {
         const title = `Oferta Ficticia qa ${tag} ${i}`;
         const url = `https://example.com/e2e-pool/${tag}/${i}-qa`;
-        await db.insert(s.publicJobs).values({
-          sourceKind: i % 2 === 0 ? "remoteok" : "jobicy",
-          // Mismo prefijo que usa la limpieza de helpers.ts
-          externalId: `e2e-pool-${tag}-qa-${i}`,
-          sourceName: i % 2 === 0 ? "Remote OK" : "Jobicy",
-          sourceUrl: url,
-          canonicalUrl: url,
-          title,
-          titleNormalized: title.toLowerCase(),
-          companyRaw: `Empresa Ficticia ${i}`,
-          companyNormalized: `empresa ficticia ${i}`,
-          locationRaw: "Remoto",
-          countriesAllowed: i % 3 === 0 ? ["AR"] : i % 3 === 1 ? ["US"] : null,
-          modality: modalities[i % modalities.length],
-          seniority: "Junior",
-          salaryOriginalMin: 1000 + i * 50,
-          salaryOriginalMax: 1500 + i * 50,
-          salaryOriginalCurrency: "USD",
-          salaryOriginalPeriod: "mensual",
-          jdText: `Descripción ficticia ${i} (${tag}).`,
-          jdHash: `e2e-pool-${tag}-qa-${i}`,
-          roleHints: ["qa"],
-          postedAt: now,
-          firstSeenAt: now,
-          lastSeenAt: now,
-        });
+        const [row] = await db
+          .insert(s.publicJobs)
+          .values({
+            sourceKind: i % 2 === 0 ? "remoteok" : "jobicy",
+            // Mismo prefijo que usa la limpieza de helpers.ts
+            externalId: `e2e-pool-${tag}-qa-${i}`,
+            sourceName: i % 2 === 0 ? "Remote OK" : "Jobicy",
+            sourceUrl: url,
+            canonicalUrl: url,
+            title,
+            titleNormalized: title.toLowerCase(),
+            companyRaw: `Empresa Ficticia ${i}`,
+            companyNormalized: `empresa ficticia ${i}`,
+            locationRaw: "Remoto",
+            countriesAllowed: i % 3 === 0 ? ["AR"] : i % 3 === 1 ? ["US"] : null,
+            modality: modalities[i % modalities.length],
+            seniority: "Junior",
+            salaryOriginalMin: 1000 + i * 50,
+            salaryOriginalMax: 1500 + i * 50,
+            salaryOriginalCurrency: "USD",
+            salaryOriginalPeriod: "mensual",
+            jdText: `Descripción ficticia ${i} (${tag}).`,
+            jdHash: `e2e-pool-${tag}-qa-${i}`,
+            roleHints: ["qa"],
+            postedAt: now,
+            firstSeenAt: now,
+            lastSeenAt: now,
+          })
+          .returning({ id: s.publicJobs.id });
+        // Sin habilidades en los avisos no hay ranking: el bloque dice «sin datos» y no dibuja nada
+        await db.insert(s.publicJobSkills).values([
+          { publicJobId: row!.id, skillId: skillId.get("testing")!, isMust: true },
+          { publicJobId: row!.id, skillId: skillId.get("sql")!, isMust: i % 2 === 0 },
+        ]);
       }
     } finally {
       await close();

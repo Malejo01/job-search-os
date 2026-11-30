@@ -57,12 +57,15 @@ function withStarts<S extends ChartSlice>(slices: readonly S[]): (S & { start: n
 function DataTable({
   head,
   rows,
+  label,
 }: {
+  label: string;
   head: readonly string[];
   rows: readonly (readonly string[])[];
 }) {
   return (
-    <div className="overflow-x-auto">
+    // Si la tabla scrollea (390 px), la región se alcanza con el teclado (axe: scrollable-region-focusable)
+    <div role="region" aria-label={label} tabIndex={0} className="overflow-x-auto">
       <table className="w-full min-w-0 border-collapse text-left text-sm text-fg">
         <thead>
           <tr>
@@ -117,7 +120,7 @@ function ChartFigure({
         <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-link underline underline-offset-2 hover:text-link-hover">
           {G.verTabla}
         </summary>
-        <DataTable head={head} rows={rows} />
+        <DataTable head={head} rows={rows} label={`${G.tabla.region}: ${description}`} />
       </details>
     </figure>
   );

@@ -341,6 +341,12 @@ test.describe("Flujo 79: navegación solo con teclado", () => {
     await expectFocusVisible(page, "link al detalle completo");
     await page.keyboard.press("Enter");
     await page.waitForURL(new RegExp(`/jobs/${jobId}`));
+    // R35-01: la valoración vive en la pestaña Requisitos. Patrón ARIA de pestañas: Tab llega a la pestaña
+    // activa (Resumen) y la flecha derecha lleva a la siguiente
+    const resumen = page.getByRole("tab", { name: /^Resumen/ });
+    await reach(page, resumen, "pestaña Resumen");
+    await page.keyboard.press("ArrowRight");
+    await page.waitForURL(/tab=requisitos/);
     await expect(page.getByRole("group", { name: "¿Te sirve esta evaluación?" })).toBeVisible();
 
     const group = page.getByRole("group", { name: "¿Te sirve esta evaluación?" });
