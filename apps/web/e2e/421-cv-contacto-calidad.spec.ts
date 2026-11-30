@@ -92,7 +92,8 @@ test.describe("Flujo 421: contacto, links y calidad del CV", () => {
     page,
   }) => {
     await login(page);
-    await page.goto("/cv");
+    // R35-03: los links viven en una sección plegable; `?seccion=links` la abre
+    await page.goto("/cv?seccion=links");
     const form = page.getByTestId("cv-links");
     await form.getByLabel("LinkedIn").fill("http://linkedin.example.com/in/persona-ficticia");
     await form.getByRole("button", { name: "Guardar links" }).click();
@@ -128,7 +129,7 @@ test.describe("Flujo 421: contacto, links y calidad del CV", () => {
     const TEL = "+00 00 5555-0123";
     const OTRO = "https://behance.example.com/persona-ficticia";
     await login(page);
-    await page.goto("/cv");
+    await page.goto("/cv?seccion=links");
     const form = page.getByTestId("cv-links");
     await form.getByLabel("Teléfono (opcional)").fill("llamame");
     await form.getByRole("button", { name: "Guardar links" }).click();
