@@ -7,4 +7,5 @@ export * from "./pdf-layout";
 export * from "./pdf-text";
 export * from "./pdf-writer";
 export * from "./quality";
+export * from "./template";
 export * from "./verify";

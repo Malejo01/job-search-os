@@ -1,5 +1,5 @@
 import { createLogger } from "@job-search-os/adapters";
-import { buildCvPdf, cvFileName } from "@job-search-os/pipeline";
+import { buildCvPdf, cvFileName, parseCvTemplate } from "@job-search-os/pipeline";
 import { cvDownloadAllowed } from "@/lib/cv-download-rate";
 import { buildUserCv, cvOptionsFromSearchParams } from "@/lib/cv-source";
 import { sessionUserId } from "@/lib/session";
@@ -33,13 +33,20 @@ export async function GET(request: Request): Promise<Response> {
     });
   }
 
-  const opts = cvOptionsFromSearchParams(new URL(request.url).searchParams);
+  const params = new URL(request.url).searchParams;
+  const opts = cvOptionsFromSearchParams(params);
+  // Plantilla (R35-02): cualquier valor desconocido cae en Clásica
+  const template = parseCvTemplate(params.get("plantilla"));
   try {
     const doc = await buildUserCv(userId, opts);
     if (!doc) return json(404, "Completá tu perfil para armar el CV.");
-    const pdf = buildCvPdf(doc);
+    const pdf = buildCvPdf(doc, template);
     logger.info(
-      { pages: pdf.pages, substitutions: pdf.substitutions.reduce((n, s) => n + s.count, 0) },
+      {
+        template,
+        pages: pdf.pages,
+        substitutions: pdf.substitutions.reduce((n, s) => n + s.count, 0),
+      },
       "cv pdf: generado",
     );
     return new Response(pdf.bytes.slice().buffer as ArrayBuffer, {

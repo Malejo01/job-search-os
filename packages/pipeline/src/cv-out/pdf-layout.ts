@@ -12,12 +12,33 @@
  */
 import type { CvBlock, CvDocument } from "./model";
 import { normalizeForPdf, textWidth, type PdfFont, type PdfSubstitution } from "./pdf-text";
+import {
+  cvTemplate,
+  type CvRgb,
+  type CvRule,
+  type CvTemplate,
+  type CvTemplateId,
+} from "./template";
 
 /** A4 en puntos (1 pt = 1/72 in). */
 export const PDF_PAGE_WIDTH = 595.28;
 export const PDF_PAGE_HEIGHT = 841.89;
-/** 2 cm, igual que los márgenes del DOCX. */
+/** 2 cm, igual que los márgenes del DOCX (el de la plantilla Clásica y la Moderna). */
 export const PDF_MARGIN = 56.69;
+
+/** Grosor en puntos de cada tipo de línea. */
+const RULE_WIDTH: Record<Exclude<CvRule, "none">, number> = { thin: 0.5, thick: 1.75 };
+
+/** Una línea horizontal (adorno). */
+export interface PdfRule {
+  x: number;
+  x2: number;
+  /** Distancia desde el borde superior de la página. */
+  top: number;
+  width: number;
+  /** `undefined` = negro. */
+  color?: CvRgb;
+}
 
 export interface PdfLinkBox {
   /** Desde el borde izquierdo de la página. */
@@ -35,10 +56,13 @@ export interface PdfLine {
   font: PdfFont;
   size: number;
   links: PdfLinkBox[];
+  /** Color del texto (solo nombre y títulos); `undefined` = negro, como todo el cuerpo. */
+  color?: CvRgb;
 }
 
 export interface PdfPageLayout {
   lines: PdfLine[];
+  rules: PdfRule[];
 }
 
 export interface PdfLayout {
@@ -67,6 +91,10 @@ interface Unit {
   /** Prefijo de la primera línea (`• `); las siguientes se alinean debajo del texto. */
   prefix: string;
   keepNext: boolean;
+  align: "left" | "center";
+  color?: CvRgb;
+  /** Línea bajo la última línea del bloque. */
+  rule: CvRule;
 }
 
 interface Placed {
@@ -145,8 +173,10 @@ function wrap(
 
   return lines.map((pieces, i) => {
     const first = i === 0;
-    const x = originX + (first ? 0 : prefixW);
     const text = (first ? prefix : "") + pieces.map((p) => p.text).join(" ");
+    const shift =
+      unit.align === "center" ? Math.max(0, (width - textWidth(text, font, size)) / 2) : 0;
+    const x = originX + (first ? 0 : prefixW) + shift;
     const links: PdfLinkBox[] = [];
     let consumed = first ? prefix : "";
     for (const p of pieces) {
@@ -164,77 +194,99 @@ function wrap(
   });
 }
 
-function unitsOf(doc: CvDocument): Unit[] {
+function unitsOf(doc: CvDocument, t: CvTemplate): Unit[] {
   const units: Unit[] = [];
+  const serif = t.family === "serif";
+  const regular: PdfFont = serif ? "serif" : "regular";
+  const bold: PdfFont = serif ? "serif-bold" : "bold";
+  const accent = t.accent ?? undefined;
   const body = {
-    font: "regular" as PdfFont,
-    size: 10.5,
-    lead: 13.5,
+    font: regular,
+    size: t.bodySize,
+    lead: t.bodyLead,
     x: 0,
     prefix: "",
     after: 0,
+    align: "left" as "left" | "center",
+    rule: "none" as CvRule,
   };
+  const head = { ...body, align: t.headerAlign };
+  const inline = t.nameAndHeadlineInline && !!doc.name && !!doc.headline;
   if (doc.name) {
     units.push({
-      text: doc.name,
-      font: "bold",
-      size: 18,
-      lead: 22,
+      ...head,
+      text: inline ? `${doc.name} | ${doc.headline}` : doc.name,
+      font: bold,
+      size: t.nameSize,
+      lead: t.nameLead,
       before: 0,
-      after: 2,
-      x: 0,
-      prefix: "",
+      after: t.nameAfter,
       keepNext: true,
+      color: accent,
     });
   }
-  if (doc.headline) {
+  if (doc.headline && !inline) {
     units.push({
-      ...body,
+      ...head,
       text: doc.headline,
-      size: 11.5,
-      lead: 15,
+      size: t.headlineSize,
+      lead: t.headlineLead,
       before: 0,
-      after: 2,
+      after: t.headlineAfter,
       keepNext: true,
     });
   }
   if (doc.contact.length > 0) {
     units.push({
-      ...body,
+      ...head,
       text: doc.contact.join(" | "),
-      size: 10,
-      lead: 13,
+      size: t.contactSize,
+      lead: t.contactLead,
       before: 0,
-      after: 4,
+      after: t.contactAfter,
       keepNext: false,
     });
+  }
+  // La línea del encabezado va bajo su último renglón
+  if (units.length > 0 && t.headerRule !== "none") {
+    const last = units[units.length - 1]!;
+    last.rule = t.headerRule;
+    last.after = Math.max(last.after, 5);
   }
   for (const section of doc.sections) {
     units.push({
       ...body,
       text: section.title,
-      font: "bold",
-      size: 12.5,
-      lead: 16,
-      before: 12,
-      after: 3,
+      font: bold,
+      size: t.sectionSize,
+      lead: t.sectionLead,
+      before: t.sectionBefore,
+      after: t.sectionAfter,
       keepNext: true,
+      color: accent,
+      rule: t.sectionRule,
     });
-    for (const b of section.blocks) pushBlock(units, b, body);
+    for (const b of section.blocks) pushBlock(units, b, body, t, bold);
   }
   return units;
 }
 
-function pushBlock(units: Unit[], b: CvBlock, body: Omit<Unit, "text" | "before" | "keepNext">) {
+function pushBlock(
+  units: Unit[],
+  b: CvBlock,
+  body: Omit<Unit, "text" | "before" | "keepNext">,
+  t: CvTemplate,
+  bold: PdfFont,
+) {
   const hasHeading = !!b.heading;
   if (b.heading) {
     units.push({
       ...body,
       text: b.heading,
-      font: "bold",
-      size: 11,
-      lead: 14,
-      before: 5,
+      font: bold,
+      size: t.entrySize,
+      lead: t.entryLead,
+      before: t.entryBefore,
       keepNext: !!b.detail || b.bullets.length > 0,
     });
   }
@@ -252,14 +304,16 @@ function pushBlock(units: Unit[], b: CvBlock, body: Omit<Unit, "text" | "before"
       text: bullet,
       x: 4,
       prefix: "• ",
-      before: i === 0 && !hasHeading && !b.detail ? 2 : 1,
+      before: i === 0 && !hasHeading && !b.detail ? 2 : t.bulletBefore,
       keepNext: false,
     });
   });
 }
 
 /** Compone el CV en páginas A4. Siempre devuelve al menos una página. */
-export function layoutCvPdf(doc: CvDocument): PdfLayout {
+export function layoutCvPdf(doc: CvDocument, templateId: CvTemplateId = "clasica"): PdfLayout {
+  const t = cvTemplate(templateId);
+  const margin = Math.round(((t.marginMm * 72) / 25.4) * 100) / 100;
   const subs = new Map<string, PdfSubstitution>();
   const note = (s: string): string => {
     const n = normalizeForPdf(s);
@@ -270,13 +324,13 @@ export function layoutCvPdf(doc: CvDocument): PdfLayout {
     }
     return n.text;
   };
-  const units = unitsOf(doc).map((u) => ({ ...u, text: note(u.text), prefix: u.prefix }));
+  const units = unitsOf(doc, t).map((u) => ({ ...u, text: note(u.text), prefix: u.prefix }));
 
-  const contentW = PDF_PAGE_WIDTH - 2 * PDF_MARGIN;
-  const contentH = PDF_PAGE_HEIGHT - 2 * PDF_MARGIN;
+  const contentW = PDF_PAGE_WIDTH - 2 * margin;
+  const contentH = PDF_PAGE_HEIGHT - 2 * margin;
   const placed: Placed[] = units.map((unit) => ({
     unit,
-    lines: wrap(unit, contentW - unit.x, PDF_MARGIN + unit.x),
+    lines: wrap(unit, contentW - unit.x, margin + unit.x),
   }));
 
   // Cadenas: un tramo de unidades que viajan juntas (la última no tiene `keepNext`)
@@ -291,11 +345,11 @@ export function layoutCvPdf(doc: CvDocument): PdfLayout {
   }
   if (cur.length > 0) chains.push(cur);
 
-  const pages: PdfPageLayout[] = [{ lines: [] }];
+  const pages: PdfPageLayout[] = [{ lines: [], rules: [] }];
   let cursor = 0;
   let atTop = true;
   const newPage = () => {
-    pages.push({ lines: [] });
+    pages.push({ lines: [], rules: [] });
     cursor = 0;
     atTop = true;
   };
@@ -310,13 +364,24 @@ export function layoutCvPdf(doc: CvDocument): PdfLayout {
     for (const l of p.lines.slice(from, to)) {
       page.lines.push({
         x: l.x,
-        baseline: PDF_MARGIN + cursor + (p.unit.lead - p.unit.size) / 2 + p.unit.size * 0.8,
+        baseline: margin + cursor + (p.unit.lead - p.unit.size) / 2 + p.unit.size * 0.8,
         text: l.text,
         font: p.unit.font,
         size: p.unit.size,
         links: l.links,
+        ...(p.unit.color ? { color: p.unit.color } : {}),
       });
       cursor += p.unit.lead;
+    }
+    if (p.unit.rule !== "none" && to === p.lines.length) {
+      // Justo debajo de la última línea del bloque (pasado el descendente)
+      page.rules.push({
+        x: margin,
+        x2: PDF_PAGE_WIDTH - margin,
+        top: margin + cursor - (p.unit.lead - p.unit.size) / 2 + 1.5,
+        width: RULE_WIDTH[p.unit.rule],
+        ...(t.accent ? { color: t.accent } : {}),
+      });
     }
   };
   const place = (p: Placed) => {
@@ -352,7 +417,7 @@ export function layoutCvPdf(doc: CvDocument): PdfLayout {
   return {
     pageWidth: PDF_PAGE_WIDTH,
     pageHeight: PDF_PAGE_HEIGHT,
-    margin: PDF_MARGIN,
+    margin,
     pages,
     substitutions: [...subs.values()],
   };

@@ -6,6 +6,7 @@ import type { CvDocument } from "./model";
 import { layoutCvPdf, type PdfLayout } from "./pdf-layout";
 import { normalizeForPdf, type PdfSubstitution } from "./pdf-text";
 import { writePdf } from "./pdf-writer";
+import type { CvTemplateId } from "./template";
 
 export interface CvPdfResult {
   bytes: Uint8Array;
@@ -14,8 +15,8 @@ export interface CvPdfResult {
   substitutions: PdfSubstitution[];
 }
 
-export function buildCvPdf(doc: CvDocument): CvPdfResult {
-  const layout: PdfLayout = layoutCvPdf(doc);
+export function buildCvPdf(doc: CvDocument, template: CvTemplateId = "clasica"): CvPdfResult {
+  const layout: PdfLayout = layoutCvPdf(doc, template);
   const title = doc.name ? `CV - ${normalizeForPdf(doc.name).text}` : "CV";
   const bytes = writePdf(layout, { title, lang: doc.lang });
   return { bytes, pages: layout.pages.length, substitutions: layout.substitutions };
