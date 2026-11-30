@@ -261,6 +261,9 @@ test.describe("Flujo 38: primeros pasos, de la persona nueva a la checklist comp
     bestJobId = new URL(page.url()).pathname.split("/").pop()!;
     expect(best, "lleva a una de las de mayor score").toContain(bestJobId);
 
+    // R35-01: «¿Te sirve esta evaluación?» está en la pestaña Requisitos
+    await page.getByRole("tab", { name: /^Requisitos/ }).click();
+    await page.waitForURL(/tab=requisitos/);
     const yes = page
       .getByRole("group", { name: "¿Te sirve esta evaluación?" })
       // "Sí" hoy; "Sí, me sirve" con el #93 (nombre accesible): vale con cualquier orden de merge

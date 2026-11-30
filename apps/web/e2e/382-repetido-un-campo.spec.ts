@@ -131,7 +131,8 @@ test.describe("con JOB_CARD encendida", () => {
 
     // Las dos ofertas pasan a «Coincide» sin evaluar de nuevo
     for (const id of [ofertaA, ofertaB]) {
-      await page.goto(`/jobs/${id}`);
+      // R35-01: la tabla de requisitos está en la pestaña Requisitos
+      await page.goto(`/jobs/${id}?tab=requisitos`);
       const fila = page.getByRole("listitem").filter({ hasText: FILA });
       await expect(fila.getByText("Coincide", { exact: true })).toBeVisible();
     }

@@ -17,7 +17,8 @@ test.describe("Flujo 361: valoración de la evaluación", () => {
 
   test("«Sí» muestra solo «Gracias» y «No» abre los motivos", async ({ page }) => {
     await login(page);
-    await page.goto(`/jobs/${jobId}`);
+    // R35-01: la valoración vive en la pestaña Requisitos
+    await page.goto(`/jobs/${jobId}?tab=requisitos`);
     const grupo = page.getByRole("group", { name: "¿Te sirve esta evaluación?" });
     await grupo.getByRole("button", { name: "Sí, me sirve", exact: true }).click();
     await expect(page.getByTestId("valoracion-gracias")).toHaveText("Gracias");

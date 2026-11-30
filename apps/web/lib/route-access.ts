@@ -67,6 +67,8 @@ export const PRIVATE_PREFIXES: readonly string[] = [
   "/academy",
   // Recorrido para revisar (R26-03): privado; además, 404 para quien no es admin ni tester
   "/recorrido",
+  // Panel de equipo de solo lectura (R35-06): privado; además, 404 para quien no es admin ni tester
+  "/equipo",
   // Calibrar la evaluación nueva (R31-10): privado; además, 404 para quien no es admin ni tester o no tiene JOB_CARD
   "/calibracion",
   "/settings",

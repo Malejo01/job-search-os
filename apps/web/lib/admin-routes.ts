@@ -71,6 +71,8 @@ export const MEMBER_FILES: readonly string[] = [
   // Vive en /recorrido (no bajo settings ni admin), por eso el test del árbol no lo exige; se anota acá
   // para que quede junto a la otra pantalla de revisión.
   "(app)/recorrido/page.tsx",
+  // Panel de equipo de solo lectura (R35-06): admins y testers, con `canViewRecorrido` y 404 para el resto
+  "(app)/equipo/page.tsx",
   // Calibrar la evaluación nueva (R31-10): admins y testers con `JOB_CARD` encendida (`calibrationAllowedFor`), 404 para el resto
   "(app)/calibracion/page.tsx",
   "(app)/settings/perfil/page.tsx",

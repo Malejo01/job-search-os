@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Icon, type IconName } from "@/components/ui";
 import { canViewRecorrido } from "@/lib/recorrido-access";
 import { requireUserId } from "@/lib/session";
+import { EQUIPO_TEXTOS } from "@/lib/textos-equipo";
 import { RECORRIDO_TEXTOS } from "@/lib/textos-recorrido";
 import { logout } from "./logout-action";
 
@@ -11,6 +12,14 @@ const RECORRIDO_ITEM = {
   label: RECORRIDO_TEXTOS.menuLink,
   icon: "check",
   hint: RECORRIDO_TEXTOS.menuHint,
+} as const satisfies { href: string; label: string; icon: IconName; hint: string };
+
+// R35-06: el panel de equipo, solo lectura; mismos permisos que el recorrido (admins y testers)
+const EQUIPO_ITEM = {
+  href: "/equipo",
+  label: EQUIPO_TEXTOS.menuLink,
+  icon: "fortalezas",
+  hint: EQUIPO_TEXTOS.menuHint,
 } as const satisfies { href: string; label: string; icon: IconName; hint: string };
 
 const MORE: ReadonlyArray<{ href: string; label: string; icon: IconName; hint: string }> = [
@@ -44,7 +53,7 @@ const ITEM =
  */
 export async function MoreNav() {
   const userId = await requireUserId();
-  const items = (await canViewRecorrido(userId)) ? [...MORE, RECORRIDO_ITEM] : MORE;
+  const items = (await canViewRecorrido(userId)) ? [...MORE, RECORRIDO_ITEM, EQUIPO_ITEM] : MORE;
   return (
     <nav
       aria-labelledby="mas-titulo"

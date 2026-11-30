@@ -34,19 +34,19 @@ test.describe("Preparar mi postulación", () => {
     page,
   }) => {
     await login(page);
-    await page.goto(`/jobs/${conUrl}`);
-    // R30-10: «Preparar mi postulación» es una sección plegable del detalle; el CV va por su enlace
-    await page.getByTestId("seccion-preparar").locator("summary").click();
-    await page.getByRole("link", { name: "Revisar mi CV para esta oferta" }).click();
-    await expect(page).toHaveURL(new RegExp(`/jobs/${conUrl}/postular$`));
+    // R35-05: «Preparar mi postulación» vive en la pestaña Postularme; la ruta vieja redirige ahí
+    await page.goto(`/jobs/${conUrl}/postular`);
+    await expect(page).toHaveURL(new RegExp(`/jobs/${conUrl}\\?tab=postularme$`));
     await expect(
-      page.getByRole("heading", { level: 1, name: "Preparar mi postulación" }),
+      page.getByRole("heading", { level: 2, name: "Preparar mi postulación" }),
     ).toBeVisible();
     await expect(page.getByTestId("postular-respuestas")).toBeVisible();
     await expect(page.getByTestId("postular-cv")).toBeVisible();
     await expect(page.getByTestId("postular-checklist").getByRole("listitem")).toHaveCount(5);
 
-    const ir = page.getByRole("link", { name: /Ir al aviso/ });
+    // Un solo botón de salida a la vista: el del encabezado (en la pestaña solo se lo señala)
+    const ir = page.getByRole("link", { name: /Ir a postularme/ }).filter({ visible: true });
+    await expect(ir).toHaveCount(1);
     await expect(ir).toHaveAttribute("href", AVISO_URL);
     await expect(ir).toHaveAttribute("target", "_blank");
     await expect(ir).toHaveAttribute("rel", /noopener/);
@@ -56,14 +56,14 @@ test.describe("Preparar mi postulación", () => {
   test("entrar a la página no cambia el estado de la oferta", async ({ page }) => {
     await login(page);
     await page.goto(`/jobs/${conUrl}/postular`);
-    await expect(page.getByTestId("ir-al-aviso")).toBeVisible();
+    await expect(page.getByTestId("salida-indicacion")).toBeVisible();
     expect(await jobStatus(conUrl)).toBe("evaluada");
   });
 
   test("un aviso sin link no ofrece «Ir al aviso»", async ({ page }) => {
     await login(page);
     await page.goto(`/jobs/${sinUrl}/postular`);
-    await expect(page.getByRole("link", { name: /Ir al aviso/ })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /Ir a postularme|Ir al aviso/ })).toHaveCount(0);
     await expect(page.getByTestId("sin-enlace")).toBeVisible();
   });
 

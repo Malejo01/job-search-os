@@ -53,6 +53,10 @@ test.describe("Flujo 62: el inglés no es brecha si el aviso no lo pide", () => 
       // requisitos lo trae, y en un aviso en español que no lo pide no hay fila
       await expect(page.getByTestId("como-encaja")).toBeVisible();
       await expect(page.locator("body")).not.toContainText("Inglés avanzado");
+      // R35-01: la tabla de requisitos está en la pestaña Requisitos
+      await page.goto(`/jobs/${jobId}?tab=requisitos`);
+      await expect(page.getByRole("group", { name: "¿Te sirve esta evaluación?" })).toBeVisible();
+      await expect(page.locator("body")).not.toContainText("Inglés avanzado");
     } finally {
       await deleteJob(jobId);
     }

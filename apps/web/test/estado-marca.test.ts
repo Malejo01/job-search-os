@@ -13,7 +13,8 @@ describe("estados vacíos con la marca (R23-07)", () => {
     "app/(app)/applications/page.tsx",
     "app/(app)/cv/page.tsx",
     "app/(app)/academy/page.tsx",
-    "app/(app)/jobs/[id]/postular/page.tsx",
+    // R35-05: «Preparar mi postulación» vive en la pestaña Postularme; la ruta vieja solo redirige
+    "app/(app)/jobs/[id]/postular/postular-panel.tsx",
   ];
 
   // R28-15: Hoy ya tiene a Afi hablando arriba (<AfiDice>) y lleva un solo Afi por pantalla, así que sus vacíos

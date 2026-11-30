@@ -48,8 +48,8 @@ test.describe("Flujo 89: microinteracciones y reduced-motion", () => {
     const jobOpacity = await jobItem.evaluate((el) => getComputedStyle(el).opacity);
     expect(jobOpacity).toBe("1");
 
-    // 3. /jobs/[id]
-    await page.goto(`/jobs/${jobId}`);
+    // 3. /jobs/[id] (R35-01: la valoración vive en la pestaña Requisitos)
+    await page.goto(`/jobs/${jobId}?tab=requisitos`);
     await expect(page.locator("h1")).toHaveText(`Oferta Microinteracción Test ${tag}`);
     await expect(page.getByRole("group", { name: "¿Te sirve esta evaluación?" })).toBeVisible();
 
@@ -100,7 +100,7 @@ test.describe("Flujo 89: microinteracciones y reduced-motion", () => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await login(page);
 
-    await page.goto(`/jobs/${jobId}`);
+    await page.goto(`/jobs/${jobId}?tab=requisitos`);
     await expect(page.locator("h1")).toHaveText(`Oferta Microinteracción Test ${tag}`);
 
     // Alternar a 👎

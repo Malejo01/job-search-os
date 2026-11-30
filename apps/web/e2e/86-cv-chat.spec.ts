@@ -377,6 +377,9 @@ test.describe("Flujo 86: Armá tu CV con IA", () => {
 
     await page.getByRole("link", { name: "Ver mi CV" }).click();
     await page.waitForURL("**/cv");
+    // «Tu CV» es un editor (R35-03): en el celular la vista previa vive en la pestaña «Ver»; en la compu está al lado
+    const ver = page.getByRole("tab", { name: "Ver" });
+    if (await ver.isVisible()) await ver.click();
     const cv = page.getByTestId("cv-preview");
     await expect(cv.getByRole("heading", { name: CARGO_CORREGIDO, level: 3 })).toBeVisible();
     await expect(cv).toContainText(EMPRESA);

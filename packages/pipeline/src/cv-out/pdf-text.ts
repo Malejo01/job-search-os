@@ -8,7 +8,10 @@
  * parte una línea, nunca el texto).
  */
 
-export type PdfFont = "regular" | "bold";
+/**
+ * Fuentes estándar del PDF (no se incrustan): Helvetica (`regular`, `bold`) y Times (`serif`, `serif-bold`).
+ */
+export type PdfFont = "regular" | "bold" | "serif" | "serif-bold";
 
 /** Caracteres fuera de Latin-1 que WinAnsi sí tiene (0x80–0x9F), con su byte. */
 const WINANSI_SPECIAL: ReadonlyMap<string, number> = new Map([
@@ -262,18 +265,74 @@ const EXTRA_WIDTHS: ReadonlyMap<string, readonly [number, number]> = new Map([
   ["Ÿ", [667, 667]],
 ]);
 
-/** Ancho de un carácter en milésimas de em. Para un carácter que WinAnsi no tiene, el de «?». */
+// Anchos de Times-Roman y Times-Bold (AFM estándar), ASCII 0x20–0x7E.
+const SERIF_ASCII = [
+  250, 333, 408, 500, 500, 833, 778, 333, 333, 333, 500, 564, 250, 333, 250, 278, 500, 500, 500,
+  500, 500, 500, 500, 500, 500, 500, 278, 278, 564, 564, 564, 444, 921, 722, 667, 667, 722, 611,
+  556, 722, 722, 333, 389, 722, 611, 889, 722, 722, 556, 722, 667, 556, 611, 722, 722, 944, 722,
+  722, 611, 333, 278, 333, 469, 500, 333, 444, 500, 444, 500, 444, 333, 500, 500, 278, 278, 500,
+  278, 778, 500, 500, 500, 500, 333, 389, 278, 500, 500, 722, 500, 500, 444, 480, 200, 480, 541,
+];
+const SERIF_BOLD_ASCII = [
+  250, 333, 555, 500, 500, 1000, 833, 333, 333, 333, 500, 570, 250, 333, 250, 278, 500, 500, 500,
+  500, 500, 500, 500, 500, 500, 500, 333, 333, 570, 570, 570, 500, 930, 722, 667, 722, 722, 667,
+  611, 778, 778, 389, 500, 778, 667, 944, 722, 778, 611, 778, 722, 556, 667, 722, 722, 1000, 722,
+  722, 667, 333, 278, 333, 581, 500, 333, 500, 556, 444, 556, 444, 333, 500, 556, 278, 333, 556,
+  278, 833, 556, 500, 556, 556, 444, 389, 333, 556, 500, 722, 500, 500, 444, 394, 220, 394, 520,
+];
+
+// Símbolos de Times que difieren de los de Helvetica: [regular, negrita].
+const SERIF_EXTRA: ReadonlyMap<string, readonly [number, number]> = new Map([
+  ["•", [350, 350]],
+  ["–", [500, 500]],
+  ["—", [1000, 1000]],
+  ["‘", [333, 333]],
+  ["’", [333, 333]],
+  ["“", [444, 500]],
+  ["”", [444, 500]],
+  ["„", [444, 500]],
+  ["…", [1000, 1000]],
+  ["€", [500, 500]],
+]);
+
+function asciiTable(font: PdfFont): readonly number[] {
+  switch (font) {
+    case "bold":
+      return BOLD_ASCII;
+    case "serif":
+      return SERIF_ASCII;
+    case "serif-bold":
+      return SERIF_BOLD_ASCII;
+    default:
+      return REGULAR_ASCII;
+  }
+}
+
+/** ¿La fuente es negrita? */
+export function isBoldFont(font: PdfFont): boolean {
+  return font === "bold" || font === "serif-bold";
+}
+
+/**
+ * Ancho de un carácter en milésimas de em. Para un carácter que WinAnsi no tiene, el de «?». Los símbolos
+ * raros de Times fuera de la tabla usan el ancho de Helvetica (solo afecta dónde se parte una línea).
+ */
 export function charWidth(ch: string, font: PdfFont): number {
   const c = ch.codePointAt(0)!;
-  const bold = font === "bold";
-  if (c >= 0x20 && c <= 0x7e) return (bold ? BOLD_ASCII : REGULAR_ASCII)[c - 0x20]!;
+  const bold = isBoldFont(font);
+  const table = asciiTable(font);
+  if (c >= 0x20 && c <= 0x7e) return table[c - 0x20]!;
+  if (font === "serif" || font === "serif-bold") {
+    const s = SERIF_EXTRA.get(ch);
+    if (s) return s[bold ? 1 : 0];
+  }
   const extra = EXTRA_WIDTHS.get(ch);
   if (extra) return extra[bold ? 1 : 0];
   if (isWinAnsi(ch)) {
     // Letra con tilde, diéresis o similar: el ancho de la letra base
     const base = stripMarks(ch).charAt(0);
     const bc = base.codePointAt(0) ?? 0;
-    if (bc >= 0x20 && bc <= 0x7e) return (bold ? BOLD_ASCII : REGULAR_ASCII)[bc - 0x20]!;
+    if (bc >= 0x20 && bc <= 0x7e) return table[bc - 0x20]!;
   }
   return charWidth("?", font);
 }

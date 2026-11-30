@@ -2,8 +2,10 @@ import {
   buildCvDocx,
   buildCvPdf,
   cvOfferFileName,
+  parseCvTemplate,
   reorderCvBullets,
   type CvDocument,
+  type CvTemplateId,
 } from "@job-search-os/pipeline";
 import { z } from "zod";
 import { cvDownloadAllowed } from "@/lib/cv-download-rate";
@@ -36,8 +38,9 @@ function fileResponse(
   company: string,
   format: Format,
   adapted: boolean,
+  template: CvTemplateId,
 ): Response {
-  const bytes = format === "pdf" ? buildCvPdf(doc).bytes : buildCvDocx(doc);
+  const bytes = format === "pdf" ? buildCvPdf(doc, template).bytes : buildCvDocx(doc, template);
   return new Response(bytes.slice().buffer as ArrayBuffer, {
     headers: {
       "Content-Type":
@@ -57,7 +60,8 @@ function fileResponse(
  * parámetro, y la oferta tiene que ser suya (`getPostularData` filtra por persona con RLS). El archivo se arma
  * en memoria y se responde directo: no se guarda en ningún lado ni hay URL pública.
  *
- * - GET `?version=base|adaptada&formato=docx|pdf` (por defecto base y docx):
+ * - GET `?version=base|adaptada&formato=docx|pdf&plantilla=clasica|moderna|compacta` (por defecto base, docx
+ *   y Clásica; una plantilla desconocida cae en Clásica, R35-02):
  *   - base: el CV confirmado con las viñetas reordenadas por coincidencia con la oferta, sin reescribir.
  *   - adaptada: la versión que la persona guardó para esta oferta; se vuelve a verificar contra el CV de hoy
  *     (`applyCvTailorProposal`). Si ya no coincide o no hay, 409 y no se cae en silencio a otra versión.
@@ -66,7 +70,7 @@ function fileResponse(
  */
 async function build(
   params: Promise<{ id: string }>,
-  opts: { proposalRaw: string | null; format: Format; version: Version },
+  opts: { proposalRaw: string | null; format: Format; version: Version; template: CvTemplateId },
 ): Promise<Response> {
   const userId = await sessionUserId();
   if (!userId) return json(401, "Iniciá sesión para descargar tu CV.");
@@ -87,7 +91,14 @@ async function build(
       const applied = await applyCvTailorProposal(userId, saved.proposal);
       if (!applied)
         return json(409, "Tu CV cambió: pedí las propuestas de nuevo para esta oferta.");
-      return fileResponse(applied.document, data.title, data.company, opts.format, true);
+      return fileResponse(
+        applied.document,
+        data.title,
+        data.company,
+        opts.format,
+        true,
+        opts.template,
+      );
     }
     if (opts.proposalRaw !== null) {
       let proposal: unknown = null;
@@ -98,7 +109,14 @@ async function build(
       }
       const applied = proposal ? await applyCvTailorProposal(userId, proposal) : null;
       if (applied)
-        return fileResponse(applied.document, data.title, data.company, opts.format, true);
+        return fileResponse(
+          applied.document,
+          data.title,
+          data.company,
+          opts.format,
+          true,
+          opts.template,
+        );
     }
     const doc = await buildUserCv(
       userId,
@@ -111,6 +129,7 @@ async function build(
       data.company,
       opts.format,
       false,
+      opts.template,
     );
   } catch {
     return json(500, "No pudimos armar tu CV. Probá de nuevo en un rato.");
@@ -126,6 +145,7 @@ export async function GET(
     proposalRaw: null,
     format: sp.get("formato") === "pdf" ? "pdf" : "docx",
     version: sp.get("version") === "adaptada" ? "adaptada" : "base",
+    template: parseCvTemplate(sp.get("plantilla")),
   });
 }
 
@@ -144,5 +164,10 @@ export async function POST(
     raw = null;
   }
   // Sin propuesta válida no se rechaza: se baja la versión sin IA
-  return build(params, { proposalRaw: raw, format: "docx", version: "base" });
+  return build(params, {
+    proposalRaw: raw,
+    format: "docx",
+    version: "base",
+    template: parseCvTemplate(new URL(request.url).searchParams.get("plantilla")),
+  });
 }

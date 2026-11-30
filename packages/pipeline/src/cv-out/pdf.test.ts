@@ -175,7 +175,8 @@ describe("composición (layout)", () => {
       }
     }
     // Una viñeta que arranca con «• » y sigue en las líneas siguientes queda en la misma página
-    for (const p of l.pages) {
+    // (la primera página arranca con el nombre, que en la plantilla Clásica va centrado)
+    for (const p of l.pages.slice(1)) {
       const first = p.lines[0];
       // Ninguna página arranca con una línea de continuación de viñeta (sangrada más que el margen + 4)
       if (first) expect(first.x).toBeLessThan(PDF_MARGIN + 5);
@@ -325,7 +326,8 @@ describe("pruebas de C-55", () => {
         (__, j) => `Tarea ${j} ${"con bastante detalle ".repeat(5)}`,
       ),
     }));
-    const r = buildCvPdf(doc({ history }));
+    // Con la plantilla Moderna (cuerpo de 10,5 pt); la Clásica, más holgada, puede ocupar una página más
+    const r = buildCvPdf(doc({ history }), "moderna");
     expect(r.pages).toBe(2);
     expect(bin(r.bytes)).toContain("/Count 2");
   });

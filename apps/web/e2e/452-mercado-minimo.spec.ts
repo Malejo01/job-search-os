@@ -58,7 +58,7 @@ test.describe("Flujo 452: mercado mínimo", () => {
       await expect(page.getByText("Tu agenda de skills")).toHaveCount(0);
       await expect(page.getByText("Desde (semana)")).toHaveCount(0);
       await expect(page.getByText("Explorar otra carrera")).toHaveCount(0);
-      await expect(page.locator("details")).toHaveCount(0);
+      // R35-04: «Ver como tabla» (un `<details>` por gráfico) es parte de la pantalla; lo cubre el flujo 476
 
       const vacio = page.getByTestId("market-vacio");
       if ((await vacio.count()) === 0) {

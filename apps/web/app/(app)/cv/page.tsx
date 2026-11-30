@@ -4,16 +4,14 @@ import {
   cvDownloadWarnings,
   profileAgentFlagFor,
   cvScreen,
+  parseCvTemplate,
   profileAgentPath,
 } from "@job-search-os/pipeline";
 import { HelpTip } from "@/components/help-tip";
 import Link from "next/link";
 import { CvItemsDiagnosis } from "@/components/cv-coach/items-diagnosis";
-import { CvPreview } from "@/components/cv-preview";
 import { getSessionEmail } from "@/lib/profile-agent/access";
 import { CvAvisos } from "@/components/cv-avisos";
-import { CvDescargas } from "@/components/cv-download-button";
-import { CvOpciones } from "@/components/cv-opciones";
 import { cvDraftResumePath, loadCvDraftSummary } from "@/lib/cv-draft";
 import { canCreateInvitations } from "@/lib/invitations";
 import {
@@ -29,13 +27,25 @@ import { EstadoMarca } from "@/components/estado-marca";
 import { buttonClasses, cardClasses } from "@/components/ui";
 import { CV_ASISTENTE_TEXTOS, CV_CALIDAD_TEXTOS, ESTADOS_TEXTOS } from "@/lib/textos-rediseno";
 import { continueHref, pendingHref } from "@/lib/cv-tu-cv";
+import { CvEditor, CvFranja, parseCvSeccion, parseCvVista } from "./cv-editor";
 
 export const metadata = { title: "CV" };
 export const dynamic = "force-dynamic";
 
 type Params = Partial<
   Record<
-    "lang" | "email" | "basicas" | "lugar" | "tel" | "linkedin" | "github" | "portfolio" | "otro",
+    | "lang"
+    | "email"
+    | "basicas"
+    | "lugar"
+    | "tel"
+    | "linkedin"
+    | "github"
+    | "portfolio"
+    | "otro"
+    | "plantilla"
+    | "seccion"
+    | "vista",
     string | string[]
   >
 >;
@@ -107,6 +117,15 @@ export default async function CvPage({ searchParams }: { searchParams: Promise<P
     tel: first(raw.tel),
     otro: first(raw.otro),
   });
+  // R35-03: plantilla, sección abierta y vista (pestaña del celular) viajan en la URL; lo desconocido cae en
+  // Clásica, ninguna sección abierta por pedido y «Editar»
+  const template = parseCvTemplate(first(raw.plantilla));
+  const vista = parseCvVista(first(raw.vista));
+  const seccion = parseCvSeccion(first(raw.seccion));
+  const urlParams = Object.entries(raw).flatMap(([k, v]) => {
+    const value = first(v);
+    return value === undefined ? [] : [[k, value] as const];
+  });
   const mode = cvChatMode(process.env);
   // El email de la sesión se lee una sola vez y solo si algún flag está encendido
   let emailRead: Promise<string | null> | null = null;
@@ -141,7 +160,7 @@ export default async function CvPage({ searchParams }: { searchParams: Promise<P
       loadCvLinks(userId).catch(() => ({})),
     ]);
   // R33-07/08: la misma consulta para la vista previa y las dos descargas
-  const download = cvOptionsQuery(opts);
+  const download = `${cvOptionsQuery(opts)}&plantilla=${template}`;
   const downloadWarnings = doc ? cvDownloadWarnings(doc) : [];
   const firstWarning = downloadWarnings[0];
   const completeHref =
@@ -180,9 +199,9 @@ export default async function CvPage({ searchParams }: { searchParams: Promise<P
   const showPending = screen.state === "partial" || (screen.state === "empty" && !agentVisible);
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-5">
+    <div className="mx-auto flex max-w-6xl flex-col gap-5">
       <h1 className="no-print text-title font-bold text-fg">Tu CV</h1>
-      <p className="no-print text-sm text-fg-muted">
+      <p className="no-print max-w-3xl text-sm text-fg-muted">
         Se arma solo con lo que cargaste y confirmaste, en una columna y con títulos estándar para
         que lo lea cualquier sistema de selección. No lleva foto, fecha de nacimiento, documento ni
         dirección.
@@ -255,6 +274,7 @@ export default async function CvPage({ searchParams }: { searchParams: Promise<P
         </EstadoMarca>
       ) : screen.state === "empty" && agentVisible ? null /* R33-01: solo los dos caminos */ : (
         <>
+          <CvFranja doc={doc} keywordMarket={keywordMarket} />
           {screen.state === "complete" ? (
             <p data-testid="cv-completo" className="no-print text-sm text-fg-muted">
               <strong className="text-fg">{CV_CALIDAD_TEXTOS.tuCv.completoTitulo}.</strong>{" "}
@@ -294,6 +314,21 @@ export default async function CvPage({ searchParams }: { searchParams: Promise<P
             </section>
           ) : null}
 
+          {/* R35-03: franja del diagnóstico arriba; el detalle completo sigue más abajo */}
+          <CvEditor
+            doc={doc}
+            opts={opts}
+            links={storedLinks}
+            template={template}
+            vista={vista}
+            seccion={seccion}
+            chatVisible={chatVisible}
+            downloadQuery={download}
+            warnings={downloadWarnings}
+            completeHref={completeHref}
+            params={urlParams}
+          />
+
           <CvItemsDiagnosis
             doc={doc}
             coach={coachVisible}
@@ -303,19 +338,6 @@ export default async function CvPage({ searchParams }: { searchParams: Promise<P
 
           {/* R33-09: avisos suaves (titular, habilidades sin respaldo, viñetas de tareas) */}
           <CvAvisos doc={doc} />
-
-          {/* R33-07: opciones que actualizan la vista previa solas, y los links del CV */}
-          <CvOpciones opts={opts} links={storedLinks} />
-
-          <div className="no-print flex flex-wrap items-start gap-3">
-            {/* R33-08: DOCX y PDF reales; antes de bajar avisa si el CV está incompleto (C-46) */}
-            <CvDescargas query={download} warnings={downloadWarnings} completeHref={completeHref} />
-            <Link href="/settings/historial" className={buttonClasses({ variant: "ghost" })}>
-              Editar mi historial
-            </Link>
-          </div>
-
-          <CvPreview doc={doc} />
         </>
       )}
     </div>

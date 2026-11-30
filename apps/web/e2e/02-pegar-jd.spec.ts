@@ -43,6 +43,8 @@ test.describe("Flujo 2: pegar JD → evaluación al instante (JS-027)", () => {
     await expect(page.getByText("Evaluada", { exact: true })).toBeVisible();
     // R30-08: el veredicto de la evaluación completa vive en la sección plegable «Cómo se calculó» (un <details>
     // cerrado por defecto): el texto está en el HTML pero oculto hasta abrirla
+    // R35-01: «Cómo se calculó» está en la pestaña Requisitos
+    await page.goto(`/jobs/${jobId}?tab=requisitos`);
     const comoSeCalculo = page.getByTestId("seccion-como-se-calculo");
     await comoSeCalculo.locator("summary").click();
     await expect(comoSeCalculo.getByText(/^DEMO: evaluación falsa/)).toBeVisible();

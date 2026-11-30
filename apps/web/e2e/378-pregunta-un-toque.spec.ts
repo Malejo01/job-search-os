@@ -81,7 +81,8 @@ test.describe("con JOB_CARD encendida", () => {
 
   test("«No» en una oferta cambia la fila en las dos, sin volver a evaluar", async ({ page }) => {
     await loginAsSecondUser(page);
-    await page.goto(`/jobs/${ofertaA}`);
+    // R35-01: la tabla de requisitos (y la pregunta de un toque) está en la pestaña Requisitos
+    await page.goto(`/jobs/${ofertaA}?tab=requisitos`);
     const grupo = page.getByRole("group", { name: `Tu respuesta sobre: ${FILA}` });
     await expect(grupo.getByText("¿Tenés esto?")).toBeVisible();
     await expect(page.getByText("Sin confirmar").first()).toBeVisible();
@@ -91,7 +92,7 @@ test.describe("con JOB_CARD encendida", () => {
       .toEqual(["no"]);
 
     for (const id of [ofertaA, ofertaB]) {
-      await page.goto(`/jobs/${id}`);
+      await page.goto(`/jobs/${id}?tab=requisitos`);
       const fila = page.getByRole("listitem").filter({ hasText: FILA });
       await expect(fila.getByText("No coincide", { exact: true }).first()).toBeVisible();
       await expect(fila.getByTestId("pregunta-respondida")).toContainText("Tu respuesta: No");
@@ -100,7 +101,7 @@ test.describe("con JOB_CARD encendida", () => {
 
   test("«En parte» sigue sin confirmar y guarda la nota", async ({ page }) => {
     await loginAsSecondUser(page);
-    await page.goto(`/jobs/${ofertaB}`);
+    await page.goto(`/jobs/${ofertaB}?tab=requisitos`);
     await page.getByRole("button", { name: "Cambiar mi respuesta" }).click();
     const grupo = page.getByRole("group", { name: `Tu respuesta sobre: ${FILA}` });
     await grupo.getByRole("button", { name: "En parte", exact: true }).click();
@@ -109,7 +110,7 @@ test.describe("con JOB_CARD encendida", () => {
     await expect
       .poll(async () => (await requirementAnswersOf(E2E_B_USER_ID)).map((r) => r.note))
       .toEqual(["Cursando el último año"]);
-    await page.goto(`/jobs/${ofertaA}`);
+    await page.goto(`/jobs/${ofertaA}?tab=requisitos`);
     const fila = page.getByRole("listitem").filter({ hasText: FILA });
     await expect(fila.getByText("Sin confirmar", { exact: true }).first()).toBeVisible();
     await expect(fila.getByText("Cursando el último año").first()).toBeVisible();
@@ -137,7 +138,7 @@ test.describe("sin JOB_CARD para la persona", () => {
 
   test("la pregunta no se ofrece y la tabla queda como al cerrar la R30", async ({ page }) => {
     await loginAsOffUser(page);
-    await page.goto(`/jobs/${ofertaOff}`);
+    await page.goto(`/jobs/${ofertaOff}?tab=requisitos`);
     await expect(page.getByRole("group", { name: /^Tu respuesta sobre:/ })).toHaveCount(0);
     await expect(page.getByTestId("pregunta-un-toque")).toHaveCount(0);
   });

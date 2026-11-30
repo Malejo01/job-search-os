@@ -19,6 +19,8 @@ export type RecorridoItem = RecorridoScreen & {
   href: string;
   /** Mostrar `howTo` bajo la pantalla (falta algo para abrirla, o siempre hay una aclaración). */
   showHowTo: boolean;
+  /** «Revisada en tu informe del 26/11» si el informe tiene puntos sobre esta pantalla (R35-07); si no, null. */
+  revisada: string | null;
 };
 
 // Lo revisado vive en `localStorage`, leído como una fuente externa (`useSyncExternalStore`): en el servidor y
@@ -150,6 +152,14 @@ export function RecorridoList({ userId, items }: { userId: string; items: Recorr
                   <div className="flex flex-col gap-1">
                     <h3 className="text-base font-bold text-fg">{item.title}</h3>
                     <p className="text-sm text-fg-muted">{item.what}</p>
+                    {item.revisada ? (
+                      <p
+                        data-testid="recorrido-revisada"
+                        className="inline-flex w-fit items-center gap-1 rounded-badge border border-line-strong px-2 text-xs font-semibold text-fg"
+                      >
+                        <span aria-hidden="true">✓</span> {item.revisada}
+                      </p>
+                    ) : null}
                   </div>
                   <div>
                     <p className="text-xs font-semibold tracking-wide text-fg-subtle uppercase">

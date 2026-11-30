@@ -65,7 +65,8 @@ test.describe("Flujo 421: contacto, links y calidad del CV", () => {
     page,
   }) => {
     await login(page);
-    await page.goto("/cv");
+    // R35-03: en el ancho del celular las opciones y la vista previa están en la pestaña «Ver»
+    await page.goto("/cv?vista=ver");
     const opciones = page.getByTestId("cv-opciones");
     await expect(opciones.getByLabel("Incluir ciudad y país")).toBeChecked();
     await expect(opciones).toContainText("Incluye ciudad y país, no tu dirección.");
@@ -91,8 +92,11 @@ test.describe("Flujo 421: contacto, links y calidad del CV", () => {
   test("links: solo https, sin repetir lo escrito; guardado, van completos en el encabezado y se pueden sacar", async ({
     page,
   }) => {
+    // R35-03: los links (Editar) y la vista previa con sus opciones (Ver) comparten pantalla solo en dos columnas
+    await page.setViewportSize({ width: 1280, height: 800 });
     await login(page);
-    await page.goto("/cv");
+    // Los links viven en una sección plegable; `?seccion=links` la abre
+    await page.goto("/cv?seccion=links");
     const form = page.getByTestId("cv-links");
     await form.getByLabel("LinkedIn").fill("http://linkedin.example.com/in/persona-ficticia");
     await form.getByRole("button", { name: "Guardar links" }).click();
@@ -127,8 +131,9 @@ test.describe("Flujo 421: contacto, links y calidad del CV", () => {
   }) => {
     const TEL = "+00 00 5555-0123";
     const OTRO = "https://behance.example.com/persona-ficticia";
+    await page.setViewportSize({ width: 1280, height: 800 });
     await login(page);
-    await page.goto("/cv");
+    await page.goto("/cv?seccion=links");
     const form = page.getByTestId("cv-links");
     await form.getByLabel("Teléfono (opcional)").fill("llamame");
     await form.getByRole("button", { name: "Guardar links" }).click();
@@ -162,7 +167,7 @@ test.describe("Flujo 421: contacto, links y calidad del CV", () => {
   }) => {
     test.setTimeout(150_000);
     await login(page);
-    await page.goto("/cv");
+    await page.goto("/cv?vista=descargar");
     await page.getByTestId("cv-descargar-pdf").click();
     const aviso = page.getByTestId("cv-aviso-descarga");
     await expect(aviso).toContainText("Tu CV todavía no tiene");
@@ -177,7 +182,7 @@ test.describe("Flujo 421: contacto, links y calidad del CV", () => {
     page,
   }) => {
     await login(page);
-    await page.goto("/cv");
+    await page.goto("/cv?vista=ver");
     const tareas = page.getByTestId("cv-aviso-tareas");
     await expect(tareas).toBeVisible();
     await tareas.getByText(TAREA).first().click();

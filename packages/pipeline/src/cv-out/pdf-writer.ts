@@ -1,14 +1,15 @@
 /**
  * Serializador PDF mínimo del CV (R33-08, ADR-049), sin dependencias. Escribe PDF 1.4 con:
- *  - las fuentes estándar Helvetica y Helvetica-Bold (no se incrustan: todo lector las trae) con
- *    codificación WinAnsi, así que tildes, eñes y «¿¡» salen bien;
+ *  - las fuentes estándar Helvetica, Helvetica-Bold, Times-Roman y Times-Bold (no se incrustan: todo lector
+ *    las trae) con codificación WinAnsi, así que tildes, eñes y «¿¡» salen bien;
+ *  - líneas finas o gruesas como adornos (trazos vectoriales) y color solo en nombre y títulos;
  *  - texto real (operadores `Tj`), seleccionable y copiable, no una imagen;
  *  - links como anotaciones `/Link` con acción `/URI` (solo `https:`, `http:` y `mailto:`);
  *  - sin compresión, sin imágenes, sin scripts, sin fecha: misma entrada, mismos bytes.
  * Falla cerrado: un carácter que WinAnsi no tiene o un link raro lanzan un error, nunca salen rotos.
  */
 import type { PdfLayout } from "./pdf-layout";
-import { winAnsiByte } from "./pdf-text";
+import { winAnsiByte, type PdfFont } from "./pdf-text";
 
 export interface PdfMeta {
   /** Título del documento (metadatos). */
@@ -51,18 +52,44 @@ function hexUtf16(text: string): string {
   return `<${hex}>`;
 }
 
+const FONT_RESOURCE: Record<PdfFont, string> = {
+  regular: "/F1",
+  bold: "/F2",
+  serif: "/F3",
+  "serif-bold": "/F4",
+};
+
+/** Canales de 0 a 255 a operandos de color PDF (0 a 1). */
+function rgbOperands(c: readonly [number, number, number]): string {
+  return c.map((n) => num(Math.min(255, Math.max(0, n)) / 255)).join(" ");
+}
+
 function contentStream(page: PdfLayout["pages"][number], pageHeight: number): string {
   const ops: string[] = ["0 g"];
+  // Líneas finas o gruesas (adornos): trazo, sin relleno
+  for (const rule of page.rules) {
+    ops.push(
+      "q",
+      `${rule.color ? rgbOperands(rule.color) : "0 0 0"} RG`,
+      `${num(rule.width)} w`,
+      `${num(rule.x)} ${num(pageHeight - rule.top)} m`,
+      `${num(rule.x2)} ${num(pageHeight - rule.top)} l`,
+      "S",
+      "Q",
+    );
+  }
   for (const line of page.lines) {
     if (line.text === "") continue;
-    const font = line.font === "bold" ? "/F2" : "/F1";
+    // El color vale solo para esta línea: el cuerpo vuelve siempre a negro
+    if (line.color) ops.push(`${rgbOperands(line.color)} rg`);
     ops.push(
       "BT",
-      `${font} ${num(line.size)} Tf`,
+      `${FONT_RESOURCE[line.font]} ${num(line.size)} Tf`,
       `1 0 0 1 ${num(line.x)} ${num(pageHeight - line.baseline)} Tm`,
       `${literal(line.text)} Tj`,
       "ET",
     );
+    if (line.color) ops.push("0 g");
   }
   return ops.join("\n");
 }
@@ -70,8 +97,8 @@ function contentStream(page: PdfLayout["pages"][number], pageHeight: number): st
 /** Bytes del PDF a partir de la composición. */
 export function writePdf(layout: PdfLayout, meta: PdfMeta): Uint8Array {
   const { pages, pageWidth, pageHeight } = layout;
-  // Numeración fija: 1 catálogo, 2 páginas, 3 y 4 fuentes, 5 info; después, por página: página, contenido y links
-  const FIRST_PAGE_OBJ = 6;
+  // Numeración fija: 1 catálogo, 2 páginas, 3 a 6 fuentes, 7 info; después, por página: página, contenido y links
+  const FIRST_PAGE_OBJ = 8;
   const pageIds: number[] = [];
   const objects: { id: number; body: string }[] = [];
   let next = FIRST_PAGE_OBJ;
@@ -91,7 +118,7 @@ export function writePdf(layout: PdfLayout, meta: PdfMeta): Uint8Array {
       id: ids.page,
       body:
         `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${num(pageWidth)} ${num(pageHeight)}] ` +
-        `/Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${ids.content} 0 R` +
+        `/Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >> >> /Contents ${ids.content} 0 R` +
         (ids.annots.length > 0 ? ` /Annots [${ids.annots.map((a) => `${a} 0 R`).join(" ")}]` : "") +
         ` >>`,
     });
@@ -131,7 +158,15 @@ export function writePdf(layout: PdfLayout, meta: PdfMeta): Uint8Array {
       id: 4,
       body: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
     },
-    { id: 5, body: `<< /Title ${hexUtf16(meta.title)} >>` },
+    {
+      id: 5,
+      body: "<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman /Encoding /WinAnsiEncoding >>",
+    },
+    {
+      id: 6,
+      body: "<< /Type /Font /Subtype /Type1 /BaseFont /Times-Bold /Encoding /WinAnsiEncoding >>",
+    },
+    { id: 7, body: `<< /Title ${hexUtf16(meta.title)} >>` },
   ];
   const all = [...fixed, ...objects].sort((a, b) => a.id - b.id);
 
@@ -145,7 +180,7 @@ export function writePdf(layout: PdfLayout, meta: PdfMeta): Uint8Array {
   const xref = out.length;
   out += `xref\n0 ${all.length + 1}\n0000000000 65535 f \n`;
   for (const o of all) out += `${String(offsets.get(o.id)).padStart(10, "0")} 00000 n \n`;
-  out += `trailer\n<< /Size ${all.length + 1} /Root 1 0 R /Info 5 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  out += `trailer\n<< /Size ${all.length + 1} /Root 1 0 R /Info 7 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
 
   const bytes = new Uint8Array(out.length);
   for (let i = 0; i < out.length; i++) {

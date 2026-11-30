@@ -59,7 +59,7 @@ describe("detector afinado: avisos normales que no se marcan", () => {
 });
 
 describe("detector afinado: tiempo acotado", () => {
-  it("2 MB hostiles se revisan en menos de 100 ms", () => {
+  it("2 MB hostiles se revisan en menos de 400 ms", () => {
     const hostiles = [
       "i g n o r e ".repeat(200_000),
       "ignorar a b c d e ".repeat(120_000),
@@ -75,7 +75,8 @@ describe("detector afinado: tiempo acotado", () => {
         detectEvaluatorInjection(text.slice(0, 2_000_000));
         best = Math.min(best, performance.now() - start);
       }
-      expect(best).toBeLessThan(100);
+      // 400 ms: en los runners compartidos del CI llegó a 140 ms (30/11). Uno cuadrático tarda segundos.
+      expect(best).toBeLessThan(400);
     }
   });
 });

@@ -119,7 +119,10 @@ test.describe("Flujo 16: revisión de a una", () => {
     await expect(page).toHaveURL(new RegExp(`/jobs/${A}`));
 
     // Escribiendo en un campo, ni la letra ni Alt+J son un atajo
-    // El formulario numérico vive en un <details> cerrado (ronda 30)
+    // El formulario numérico vive en un <details> cerrado (ronda 30), en la pestaña Requisitos (R35-01).
+    // Se entra por la pestaña, así el detalle conserva los filtros de la revisión.
+    await page.getByRole("tab", { name: /^Requisitos/ }).click();
+    await page.waitForURL(/tab=requisitos/);
     await page.getByText("Proponer otro puntaje").click();
     const nota = page.getByLabel("Nota");
     await nota.click();

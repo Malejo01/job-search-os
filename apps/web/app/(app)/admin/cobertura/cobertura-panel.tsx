@@ -7,6 +7,7 @@ import {
 } from "@job-search-os/pipeline";
 import { careerLabel } from "@/lib/career-market";
 import { SOURCE_LABELS } from "@/lib/labels";
+import { EQUIPO_TEXTOS as E } from "@/lib/textos-equipo";
 import { COBERTURA_TEXTOS as T } from "@/lib/textos-rediseno";
 
 const fill = (text: string, values: Record<string, string | number>) =>
@@ -60,9 +61,23 @@ function Tendencia({ row }: { row: CareerCoverageRow }) {
  * Panel de cobertura (R32-02): una tarjeta por carrera, sin tablas anchas (390 px sin scroll horizontal).
  * Solo agregados del pool global: ningún aviso ni dato de personas. Server Component sin estado.
  */
-export function CoberturaPanel({ rows }: { rows: readonly CareerCoverageRow[] }) {
+export function CoberturaPanel({
+  rows,
+  readOnly = false,
+  abiertas = null,
+}: {
+  rows: readonly CareerCoverageRow[];
+  /** Modo solo lectura (R35-06, `/equipo`): marca la lista y nunca renderiza un botón, un form ni una acción. */
+  readOnly?: boolean;
+  /** Carreras abiertas: si viene, cada tarjeta dice si la suya está abierta. `null`: no se muestra nada. */
+  abiertas?: readonly string[] | null;
+}) {
   return (
-    <ul className="m-0 flex list-none flex-col gap-3 p-0" data-testid="cobertura-lista">
+    <ul
+      className="m-0 flex list-none flex-col gap-3 p-0"
+      data-testid="cobertura-lista"
+      data-modo={readOnly ? "lectura" : undefined}
+    >
       {rows.map((r) => {
         const estilo = SEMAFORO_ESTILO[r.semaforo];
         const nombre = isRoleKey(r.role) ? careerLabel(r.role) : r.role;
@@ -83,6 +98,16 @@ export function CoberturaPanel({ rows }: { rows: readonly CareerCoverageRow[] })
                 <span aria-hidden="true">{estilo.icon}</span>
                 {T.semaforo[r.semaforo]}
               </span>
+              {abiertas ? (
+                <span
+                  data-testid="cobertura-apertura"
+                  data-abierta={abiertas.includes(r.role) ? "si" : "no"}
+                  className="inline-flex items-center gap-1 rounded-control border border-line-strong px-2 py-0.5 text-xs font-medium text-fg"
+                >
+                  <span aria-hidden="true">{abiertas.includes(r.role) ? "●" : "○"}</span>
+                  {abiertas.includes(r.role) ? E.cobertura.abierta : E.cobertura.cerrada}
+                </span>
+              ) : null}
             </div>
             <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
               <div>
