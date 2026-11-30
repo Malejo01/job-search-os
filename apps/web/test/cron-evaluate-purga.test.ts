@@ -4,6 +4,8 @@ const mocks = vi.hoisted(() => ({
   runEvaluateWorker: vi.fn(),
   purgeExpired: vi.fn(),
   purgePool: vi.fn(),
+  purgeStaleCvDrafts: vi.fn(),
+  purgeOrphanJobCards: vi.fn(),
   runBudgetAlerts: vi.fn(),
   close: vi.fn(async () => undefined),
 }));
@@ -24,6 +26,8 @@ vi.mock("@job-search-os/adapters", () => ({
   parseLogDays: () => 30,
   purgeExpired: mocks.purgeExpired,
   purgePool: mocks.purgePool,
+  purgeStaleCvDrafts: mocks.purgeStaleCvDrafts,
+  purgeOrphanJobCards: mocks.purgeOrphanJobCards,
   runBudgetAlerts: mocks.runBudgetAlerts,
   runEvaluateWorker: mocks.runEvaluateWorker,
   safeDbError: (e: unknown) => String(e),
@@ -40,6 +44,8 @@ describe("GET /api/cron/evaluate: la purga de retención", () => {
     mocks.close.mockResolvedValue(undefined);
     mocks.purgeExpired.mockResolvedValue({ tokens: 1, llmCalls: 2, queue: 3, rejections: 4 });
     mocks.purgePool.mockResolvedValue({ jobs: 5 });
+    mocks.purgeStaleCvDrafts.mockResolvedValue(6);
+    mocks.purgeOrphanJobCards.mockResolvedValue(7);
     mocks.runBudgetAlerts.mockResolvedValue({ alerted: [] });
   });
 
@@ -49,7 +55,12 @@ describe("GET /api/cron/evaluate: la purga de retención", () => {
     const res = await call();
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ purged: 10, purgedPool: 5 });
+    expect(await res.json()).toMatchObject({
+      purged: 10,
+      purgedPool: 5,
+      purgedCvDrafts: 6,
+      purgedJobCards: 7,
+    });
   });
 
   it("aunque el worker lance, la purga de retención y la del pool corren", async () => {
@@ -59,6 +70,8 @@ describe("GET /api/cron/evaluate: la purga de retención", () => {
 
     expect(mocks.purgeExpired).toHaveBeenCalledTimes(1);
     expect(mocks.purgePool).toHaveBeenCalledTimes(1);
+    expect(mocks.purgeStaleCvDrafts).toHaveBeenCalledTimes(1);
+    expect(mocks.purgeOrphanJobCards).toHaveBeenCalledTimes(1);
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({ ok: false, error: "worker falló" });
     expect(mocks.close).toHaveBeenCalledTimes(1);
@@ -72,5 +85,20 @@ describe("GET /api/cron/evaluate: la purga de retención", () => {
 
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ purged: null });
+  });
+
+  it("si las purgas de borradores y de fichas fallan, el cron no se rompe", async () => {
+    mocks.runEvaluateWorker.mockResolvedValue({ outcomes: [], stopped: "done" });
+    mocks.purgeStaleCvDrafts.mockRejectedValue(new Error("borradores caídos"));
+    mocks.purgeOrphanJobCards.mockRejectedValue(new Error("fichas caídas"));
+
+    const res = await call();
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      purged: 10,
+      purgedCvDrafts: null,
+      purgedJobCards: null,
+    });
   });
 });

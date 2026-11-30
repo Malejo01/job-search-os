@@ -9,7 +9,9 @@ import {
   EVALUATE_BUDGET_MS,
   parseLogDays,
   purgeExpired,
+  purgeOrphanJobCards,
   purgePool,
+  purgeStaleCvDrafts,
   runBudgetAlerts,
   runEvaluateWorker,
   safeDbError,
@@ -97,6 +99,22 @@ export async function GET(request: Request): Promise<NextResponse> {
     } catch (error) {
       logger.error({ err: safeDbError(error) }, "purga del pool falló");
     }
+    // Borradores del CV sin uso hace 30 días (R33-02) y fichas del aviso huérfanas (R31, ADR-048). Cada una en su
+    // propio try: si falla, el cron no se rompe. La respuesta pública lleva solo los conteos.
+    let purgedCvDrafts: number | null = null;
+    try {
+      purgedCvDrafts = await purgeStaleCvDrafts(db);
+      logger.info({ purged_cv_drafts: purgedCvDrafts }, "purga de borradores del CV");
+    } catch (error) {
+      logger.error({ err: safeDbError(error) }, "purga de borradores del CV falló");
+    }
+    let purgedJobCards: number | null = null;
+    try {
+      purgedJobCards = await purgeOrphanJobCards(db);
+      logger.info({ purged_job_cards: purgedJobCards }, "purga de fichas huérfanas");
+    } catch (error) {
+      logger.error({ err: safeDbError(error) }, "purga de fichas huérfanas falló");
+    }
     // Alertas de presupuesto (R7-1): email a ADMIN_EMAILS al pasar el 70, 85 o 95 % del tope, una vez por
     // umbral y por día. En su propio try: no rompe el cron. La respuesta pública lleva solo los umbrales.
     let budgetAlerted: number[] | null = null;
@@ -120,6 +138,8 @@ export async function GET(request: Request): Promise<NextResponse> {
       stopped_by_budget: summary.stopped === "budget",
       purged,
       purgedPool,
+      purgedCvDrafts,
+      purgedJobCards,
     });
   } catch (error) {
     logger.error({ err: safeDbError(error) }, "cron evaluate falló");
