@@ -43,7 +43,7 @@ test.describe("Flujo 360: preparar mi postulación y botón de salida", () => {
     await page.getByRole("tab", { name: /Postularme/ }).click();
     const seccion = page.getByTestId("seccion-preparar");
     await expect(seccion).toHaveCount(1);
-    await expect(seccion.getByText(/Nada se envía desde acá/)).toBeVisible();
+    await expect(seccion.getByText(/Nada se envía desde la app/)).toBeVisible();
     await expect(seccion.locator("ol > li")).toHaveCount(5);
   });
 

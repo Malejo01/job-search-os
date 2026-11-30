@@ -260,9 +260,9 @@ test.describe("Flujo 445: ensayo de punta a punta (R34-05)", () => {
     };
 
     await page.goto("/cv");
-    // C-02 (R33-01): «No tengo CV» sale solo sin nada cargado. Después del alta la persona ya tiene su nivel de
-    // inglés (obligatorio en el paso 1), así que «Tu CV» está en el estado parcial y el mismo camino al chat es
-    // «Seguir armando mi CV». La puerta vacía la prueba el 142.
+    // R35-03: el inglés del alta ya no cuenta como «algo cargado», así que quien solo hizo el alta ve la puerta
+    // «Tengo CV / No tengo CV» (como antes de la R33-01). Se sigue aceptando «Seguir armando mi CV» por si la
+    // persona ya tuviera algo cargado.
     const door = page.getByTestId("cv-door");
     if ((await door.count()) > 0) {
       await door.getByRole("link", { name: "No tengo CV", exact: true }).click();
@@ -302,13 +302,15 @@ test.describe("Flujo 445: ensayo de punta a punta (R34-05)", () => {
   });
 
   test("5. «Revisar mi CV para esta oferta» en «Preparar mi postulación»", async () => {
+    // R35-05: la ruta vieja redirige a la pestaña Postularme del detalle
     await page.goto(`/jobs/${jobId}/postular`);
+    await expect(page).toHaveURL(new RegExp(`/jobs/${jobId}\\?tab=postularme$`));
     await expect(
-      page.getByRole("heading", { level: 1, name: "Preparar mi postulación" }),
+      page.getByRole("heading", { level: 2, name: "Preparar mi postulación" }),
     ).toBeVisible();
     const seccion = page.getByTestId("postular-cv-oferta");
     await expect(
-      seccion.getByRole("heading", { level: 2, name: "Revisar mi CV para esta oferta" }),
+      seccion.getByRole("heading", { level: 3, name: "Revisar mi CV para esta oferta" }),
     ).toBeVisible();
     // Lo que pide el aviso y el CV ya muestra: la habilidad indispensable figura en la experiencia armada
     await expect(seccion.getByTestId("cv-oferta-pedidas")).toContainText(skillA);
@@ -332,7 +334,8 @@ test.describe("Flujo 445: ensayo de punta a punta (R34-05)", () => {
 
   test("7. ir al aviso y marcar «Ya me postulé»", async () => {
     // El enlace sale a otra pestaña y es https: no se abre (nada de afuera en un e2e)
-    const ir = page.getByTestId("ir-al-aviso");
+    // R35-05: el botón de salida es el del encabezado (en el celular, la barra fija)
+    const ir = page.getByRole("link", { name: /Ir a postularme/ }).filter({ visible: true });
     await expect(ir).toHaveAttribute("href", AVISO);
     await expect(ir).toHaveAttribute("target", "_blank");
     // Hasta que la persona lo marca, la oferta no figura como postulada

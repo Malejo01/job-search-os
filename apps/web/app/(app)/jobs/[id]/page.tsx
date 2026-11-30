@@ -9,6 +9,7 @@ import {
   nextJobTab,
   offerMetaLine,
   offerPlace,
+  parseCvTemplate,
   parseJobTab,
   summarizeRequirements,
   withCurrentProfileFacts,
@@ -21,6 +22,7 @@ import {
   visibleRisks,
   withCurrentSkillLevels,
   withMustGaps,
+  type CvTemplateId,
   type JobBlock,
   type JobEvent,
   type JobTab,
@@ -73,8 +75,6 @@ import { DetallePestanas, type PestanaDato } from "./detalle-pestanas";
 import { EncabezadoFijo } from "./encabezado-fijo";
 import { SelloAfinidad } from "./sello-afinidad";
 import { TransparencyBlock } from "./transparency-block";
-import { getSavedFormAnswers } from "./form-data";
-import { FormReview } from "./form-review";
 import { MergeButton } from "./merge-button";
 import { EvaluateNow } from "./evaluate-now";
 import { ProponerPuntaje } from "./proponer-puntaje";
@@ -83,7 +83,7 @@ import { retryJobCardAction } from "./ficha-actions";
 import { fichaView, habilidadesDelPuesto } from "./ficha-view";
 import { RepetidoCampo } from "./repetido-campo";
 import { editableField, repetidoView } from "./repetido-view";
-import { postularChecklist } from "./postular/postular-view";
+import { PostularPanel } from "./postular/postular-panel";
 import { ListingState } from "../listing-state";
 import { SaveButton, SavedMark } from "../save-button";
 import { ReviewNav } from "./review-nav";
@@ -185,13 +185,11 @@ export default async function JobDetailPage({
   // respetan, y el orden sale de la misma consulta que la lista.
   const filters = parseJobFilters(sp);
   const query = listQuery(filters);
-  const [job, around, savedForm, fichaView0] = await Promise.all([
+  // R35-05: plantilla del CV en la URL; cualquier otro valor (o repetido) cae en Clásica
+  const plantilla = parseCvTemplate(typeof sp.plantilla === "string" ? sp.plantilla : undefined);
+  const [job, around, fichaView0] = await Promise.all([
     getJobDetail(userId, id),
     jobNeighbors(userId, id, filters),
-    // Solo la pestaña Postularme muestra las respuestas guardadas: las demás no pagan la consulta
-    tab === "postularme"
-      ? getSavedFormAnswers(userId, id)
-      : Promise.resolve<{ question: string; answer: string }[]>([]),
     // R31: la ficha del aviso. Con `JOB_CARD` apagada responde `apagada` sin consultar nada
     getJobCardFor(userId, id),
   ]);
@@ -201,6 +199,13 @@ export default async function JobDetailPage({
     if (t !== "resumen") q.set("tab", t);
     const s = q.toString();
     return `/jobs/${job.id}${s ? `?${s}` : ""}`;
+  };
+  /** La pestaña Postularme con otra plantilla elegida (la Clásica es la de siempre: va sin parámetro). */
+  const postularmeHref = (p: CvTemplateId): string => {
+    const q = new URLSearchParams(query.slice(1));
+    q.set("tab", "postularme");
+    if (p !== "clasica") q.set("plantilla", p);
+    return `/jobs/${job.id}?${q.toString()}`;
   };
   const flagTexts = job.flags.flatMap((f) => flagLabel(f) ?? []);
   const jobUrl = safeHttpUrl(job.url);
@@ -315,9 +320,6 @@ export default async function JobDetailPage({
       ["ArrowLeft", "ArrowRight", "Home", "End"].map((k) => [k, nextJobTab(t, k) ?? undefined]),
     ),
   }));
-
-  // R30-10: pasos finales (hasta 5) de la sección «Preparar mi postulación»
-  const pasos = postularChecklist({ hasAnswers: savedForm.length > 0, hasCover: false });
 
   // Encabezado: el puesto, la empresa y modalidad, el sello chico, Guardar y la salida
   const place = offerPlace({
@@ -778,42 +780,16 @@ export default async function JobDetailPage({
         )}
       </Bloque>
     ),
-    // Postularme: lo de «Preparar mi postulación». La integración completa es R35-05.
+    // Postularme (R35-05): todo «Preparar mi postulación» (revisar el CV, adaptar, versiones, plantilla y
+    // descarga, formulario y pasos finales). Se arma solo con esta pestaña activa.
     preparar: () => (
-      <Bloque id="preparar" titulo={X.postularme.titulo}>
-        <p className="text-xs text-fg-muted">{T.preparar.intro}</p>
-        {savedForm.length ? (
-          <details className="rounded-control bg-surface-subtle p-2">
-            <summary className="cursor-pointer text-xs font-semibold">
-              {llenarTexto(T.preparar.guardadas, { n: savedForm.length })}
-            </summary>
-            <dl className="mt-1 flex flex-col gap-1 text-xs">
-              {savedForm.map((qa, i) => (
-                <div key={i}>
-                  <dt className="font-medium text-fg">{qa.question}</dt>
-                  <dd className="whitespace-pre-wrap text-fg-subtle">{qa.answer}</dd>
-                </div>
-              ))}
-            </dl>
-          </details>
-        ) : null}
-        <FormReview jobId={job.id} />
-        <div>
-          <h3 className="text-xs font-semibold">{T.preparar.pasos}</h3>
-          <ol className="mt-1 list-decimal pl-5 text-fg">
-            {pasos.map((p) => (
-              <li key={p.key} className="py-0.5">
-                {p.text}
-              </li>
-            ))}
-          </ol>
-        </div>
-        <Link
-          href={`/jobs/${job.id}/postular`}
-          className={`${buttonClasses({ size: "sm", variant: "secondary" })} w-fit`}
-        >
-          {T.preparar.cv}
-        </Link>
+      <Bloque id="preparar" titulo={T.secciones.preparar}>
+        <PostularPanel
+          userId={userId}
+          jobId={job.id}
+          plantilla={plantilla}
+          plantillaHref={(p) => postularmeHref(p)}
+        />
       </Bloque>
     ),
   };
