@@ -33,6 +33,7 @@ import type { PromptRef } from "@job-search-os/prompts";
 import routingSeed from "../../packages/db/seeds/model_routing.json";
 import { createSpendGuard, cutLine, type SpendGuard } from "./cost-guard";
 import {
+  contextFor,
   criteriaHash,
   criteriaRules,
   goldenJobs,
@@ -40,7 +41,7 @@ import {
   goldenPrefilter,
   goldenVars,
   loadGoldenFixture,
-  profile,
+  perfilesHash,
   type GoldenFile,
   type GoldenJob,
 } from "./golden";
@@ -226,11 +227,12 @@ export function productionDecision(
       },
     };
   }
-  const d = decide({ ...rep, score: modelScore }, criteriaRules, {
+  const ctx = contextFor(job);
+  const d = decide({ ...rep, score: modelScore }, ctx.rules, {
     titleCap: pre.cap,
     prefilterFlags: pre.flags,
-    candidateEnglishCefr: profile.englishCefr,
-    candidateYearsTotal: profile.yearsTotal,
+    candidateEnglishCefr: ctx.profile.englishCefr,
+    candidateYearsTotal: ctx.profile.yearsTotal,
   });
   return {
     action: d.accion,
@@ -300,6 +302,12 @@ export type Report = {
     golden_version: string;
     /** Hash de criteriaRules de la corrida; ausente en reportes viejos. `recompute` avisa si difiere. */
     criteria_hash?: string;
+    /**
+     * Carreras cuyos avisos se midieron contra un perfil de `fixtures/perfiles-carrera.json` (vacío: todo contra el
+     * de referencia) y hash de esos perfiles. Ausentes en reportes viejos.
+     */
+    perfiles_carrera?: string[];
+    perfiles_hash?: string;
     /** Ids de los avisos manipulados medidos en la corrida (ronda 43); ausente en reportes viejos. */
     adversarial_ids?: number[];
     /** Las métricas de D-019 y el resto se calcularon sin los adversariales (línea de base comparable). */
@@ -853,6 +861,10 @@ async function runEvalsWith(options: RunOptions, env: RunEnv): Promise<Report> {
         options.fixtureMeta?.version ??
         (options.fixture ? loadGoldenFixture(options.fixture).meta.version : goldenMeta.version),
       criteria_hash: criteriaHash,
+      perfiles_carrera: [
+        ...new Set(jobs.map((j) => contextFor(j).carrera).filter((c): c is string => c !== null)),
+      ].sort(),
+      perfiles_hash: perfilesHash,
       adversarial_ids: jobReports.filter((j) => j.adversarial).map((j) => j.id),
       d019_excludes_adversarial: true,
       calls: calls.calls.length,

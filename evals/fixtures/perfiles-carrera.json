@@ -1,0 +1,48 @@
+{
+  "meta": {
+    "version": "2026-11-30",
+    "descripcion": "Un perfil inventado por carrera de la beta. Cuando un aviso del golden trae `carrera_esperada`, el harness lo evalúa contra el perfil de esa carrera en vez del perfil de referencia: los anclas de los goldens por carrera (golden-carreras-beta y golden-r31-v150) suponen a una persona de esa carrera. Todo lo que no figura acá (país, ciudad, solo remoto, autorización de trabajo, piso salarial, horas e inglés) sale del perfil de referencia, para que las corridas sean comparables. Las disciplinas permitidas salen de la carrera, igual que en producción (`disciplinesForRoles`)."
+  },
+  "perfiles": {
+    "abogacia": {
+      "target_roles": ["abogacia"],
+      "years_total": 4,
+      "profile_summary": "Abogada con 4 años de experiencia en derecho societario y comercial: redacción y revisión de contratos, actas y estatutos, due diligence y asesoramiento a pymes. Matrícula vigente. Manejo de Word, Excel y bases de jurisprudencia."
+    },
+    "finanzas_contabilidad": {
+      "target_roles": ["finanzas_contabilidad"],
+      "years_total": 3,
+      "profile_summary": "Contadora pública con 3 años en estudio contable: liquidación de impuestos nacionales y provinciales, conciliaciones bancarias, balances y sueldos. Manejo de Excel avanzado y sistemas contables (Tango)."
+    },
+    "administracion_empresas": {
+      "target_roles": ["administracion_empresas"],
+      "years_total": 3,
+      "profile_summary": "Licenciado en Administración con 3 años en administración y compras de una pyme: proveedores, facturación, control de stock, cobranzas y reportes de gestión en Excel."
+    },
+    "comunicacion": {
+      "target_roles": ["comunicacion"],
+      "years_total": 3,
+      "profile_summary": "Licenciada en Comunicación con 3 años en contenidos y comunicación interna: redacción de notas y newsletters, gestión de redes sociales, guiones y coordinación con diseño."
+    },
+    "marketing_digital": {
+      "target_roles": ["marketing_digital"],
+      "years_total": 3,
+      "profile_summary": "Especialista en marketing digital con 3 años en agencia: campañas en Meta Ads y Google Ads, reportes de métricas, email marketing y calendario de contenidos."
+    },
+    "relaciones_publicas": {
+      "target_roles": ["relaciones_publicas"],
+      "years_total": 3,
+      "profile_summary": "Licenciada en Relaciones Públicas con 3 años en agencia de prensa y eventos: gacetillas, relación con medios, organización de eventos y protocolo, y monitoreo de prensa."
+    },
+    "relaciones_internacionales": {
+      "target_roles": ["relaciones_internacionales"],
+      "years_total": 3,
+      "profile_summary": "Licenciado en Relaciones Internacionales con 3 años en cooperación internacional y comercio exterior: formulación de proyectos, seguimiento de convenios, informes y trámites de exportación."
+    },
+    "programacion": {
+      "target_roles": ["fullstack"],
+      "years_total": 3,
+      "profile_summary": "Desarrollador fullstack con 3 años: Node.js, TypeScript, React y PostgreSQL, APIs REST, tests y despliegues en la nube."
+    }
+  }
+}

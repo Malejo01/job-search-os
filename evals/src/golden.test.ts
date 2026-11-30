@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   adversarialJobs,
+  contextFor,
+  criteriaRules,
+  goldenPrefilter,
+  perfilesCarrera,
+  profile,
   baseGoldenJobs,
   goldenJobs,
   goldenMeta,
@@ -162,5 +167,56 @@ describe("loadGoldenFixture y fixtures alternativas (G3-1)", () => {
     expect(() => loadGoldenFixture("fixtures/no-existe.json")).toThrow(
       /archivo de fixture no encontrado/,
     );
+  });
+});
+
+describe("perfiles por carrera (goldens con carrera_esperada)", () => {
+  const r31 = loadGoldenFixture("golden-r31-v150");
+  const beta = loadGoldenFixture("golden-carreras-beta");
+
+  it("sin carrera_esperada, el aviso se mide contra el perfil y los criterios de referencia", () => {
+    const ctx = contextFor(baseGoldenJobs[0]!);
+    expect(ctx.carrera).toBeNull();
+    expect(ctx.profile).toBe(profile);
+    expect(ctx.rules).toBe(criteriaRules);
+  });
+
+  it("cada carrera de los goldens por carrera tiene su perfil", () => {
+    for (const j of [...r31.jobs, ...beta.jobs]) {
+      expect(j.carrera_esperada, `job ${j.id}`).toBeTruthy();
+      expect(contextFor(j).carrera, `job ${j.id} (${j.carrera_esperada})`).toBe(j.carrera_esperada);
+    }
+  });
+
+  it("el perfil de la carrera cambia resumen, puesto y disciplinas, y deja el resto como el de referencia", () => {
+    const j = r31.jobs.find((x) => x.carrera_esperada === "abogacia")!;
+    const ctx = contextFor(j);
+    expect(ctx.profile.profileSummary).toBe(perfilesCarrera.perfiles.abogacia!.profile_summary);
+    expect(ctx.profile.targetRoleLabel).toBeTruthy();
+    expect(ctx.profile.locationCountry).toBe(profile.locationCountry);
+    expect(ctx.profile.remoteOnly).toBe(profile.remoteOnly);
+    expect(ctx.rules.allowed_disciplines).toContain("abogacia");
+    expect(ctx.rules.allowed_disciplines).not.toContain("backend");
+    expect(ctx.rules.thresholds).toEqual(criteriaRules.thresholds);
+  });
+
+  it("programación no acota disciplinas (como en producción) y no toca los criterios de referencia", () => {
+    const before = JSON.stringify(criteriaRules);
+    const j = r31.jobs.find((x) => x.carrera_esperada === "programacion")!;
+    expect(contextFor(j).rules.allowed_disciplines).toEqual(criteriaRules.allowed_disciplines);
+    expect(JSON.stringify(criteriaRules)).toBe(before);
+  });
+
+  it("el prompt lleva el perfil de la carrera y el prefiltro usa sus disciplinas", () => {
+    const j = r31.jobs.find((x) => x.id === 201)!;
+    const vars = goldenVars(j, "evaluate_job@v1.5.0");
+    expect(JSON.stringify(vars)).toContain("derecho societario");
+    const pre = goldenPrefilter(j);
+    expect(pre.pass ? "" : pre.reason).not.toMatch(/disciplina/i);
+  });
+
+  it("los perfiles son inventados: sin emails, links ni nombres propios", () => {
+    const text = JSON.stringify(perfilesCarrera);
+    expect(text).not.toMatch(/@|https?:\/\//);
   });
 });

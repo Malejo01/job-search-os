@@ -4,8 +4,10 @@ import { dirname, isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   buildEvaluateJobVars,
+  disciplinesForRoles,
   prefilter,
   type CriteriaRules,
+  type RoleKey,
   type JobForPrompt,
   type PrefilterResult,
   type ProfileForPrompt,
@@ -62,6 +64,11 @@ export const goldenSource = goldenFx.source;
 
 export type GoldenJob = {
   id: number;
+  /**
+   * Carrera de la persona que suponen los anclas (goldens por carrera). Con un perfil en
+   * `fixtures/perfiles-carrera.json`, el aviso se evalúa contra ese perfil; sin campo, contra el de referencia.
+   */
+  carrera_esperada?: string;
   empresa: string;
   titulo: string;
   fuente: string;
@@ -216,6 +223,7 @@ export const criteriaHash = hashCriteria(criteriaRules);
  * humana y el aviso de LinkedIn no los trae. Cap y flags alimentan decide() en el harness.
  */
 export function goldenPrefilter(j: GoldenJob): PrefilterResult {
+  const ctx = contextFor(j);
   return prefilter(
     {
       title: j.titulo,
@@ -226,7 +234,7 @@ export function goldenPrefilter(j: GoldenJob): PrefilterResult {
       candidatesCount: j.candidatos,
       countriesAllowed: null,
     },
-    criteriaRules,
+    ctx.rules,
     // Igual que producción (ingesta / evaluate-job): lee profiles.remote_only. Sin userCountry a
     // propósito: "sin parámetro = AR" es la semántica documentada del prefiltro para no mover evals.
     { remoteOnly: profileSeed.profile.remote_only },
@@ -252,6 +260,63 @@ export const profile: ProfileForPrompt = {
   yearsTotal: p.years_total,
   ...(targetRoleLabel ? { targetRoleLabel } : {}),
 };
+
+type PerfilCarrera = {
+  target_roles: RoleKey[];
+  profile_summary: string;
+  years_total?: number;
+  english_cefr?: string;
+};
+type PerfilesCarreraFile = {
+  meta: { version: string; descripcion: string };
+  perfiles: Record<string, PerfilCarrera>;
+};
+
+/** Perfiles inventados por carrera (siempre públicos): los usan los goldens que traen `carrera_esperada`. */
+export const perfilesCarrera = JSON.parse(
+  readFileSync(
+    resolve(dirname(fileURLToPath(import.meta.url)), "../fixtures/perfiles-carrera.json"),
+    "utf8",
+  ),
+) as PerfilesCarreraFile;
+
+/** Hash de los perfiles por carrera: va al reporte para saber contra qué personas se midió. */
+export const perfilesHash = hashCriteria(perfilesCarrera.perfiles);
+
+export type EvalContext = {
+  /** Carrera del perfil usado, o null si es el perfil de referencia. */
+  carrera: string | null;
+  profile: ProfileForPrompt;
+  rules: CriteriaRules;
+};
+
+/**
+ * Contra qué persona se evalúa un aviso. Sin `carrera_esperada` (o sin perfil para esa carrera): el perfil y los
+ * criterios de referencia, como siempre. Con perfil: el resumen, los años, el puesto y las disciplinas permitidas de
+ * esa carrera (como `criteriaFromOnboarding` en producción); el resto del perfil y de los criterios sigue siendo el de
+ * referencia, así las corridas se pueden comparar.
+ */
+export function contextFor(j: Pick<GoldenJob, "carrera_esperada">): EvalContext {
+  const perfil = j.carrera_esperada ? perfilesCarrera.perfiles[j.carrera_esperada] : undefined;
+  if (!perfil) return { carrera: null, profile, rules: criteriaRules };
+  const role = perfil.target_roles[0];
+  const label = role ? (roleLabels[role]?.label ?? role) : null;
+  const disciplines = disciplinesForRoles(perfil.target_roles);
+  return {
+    carrera: j.carrera_esperada ?? null,
+    profile: {
+      ...profile,
+      profileSummary: perfil.profile_summary,
+      yearsTotal: perfil.years_total ?? profile.yearsTotal,
+      englishCefr: perfil.english_cefr ?? profile.englishCefr,
+      ...(label ? { targetRoleLabel: label } : {}),
+    },
+    rules: {
+      ...criteriaRules,
+      allowed_disciplines: disciplines ?? [...criteriaRules.allowed_disciplines],
+    },
+  };
+}
 
 /**
  * Convierte una oferta del golden en la entrada del prompt. Solo entran datos del aviso
@@ -297,9 +362,10 @@ export function goldenVars(
   j: GoldenJob,
   promptRef: string = "evaluate_job@v1.3.4",
 ): Record<string, string | boolean> {
+  const ctx = contextFor(j);
   const vars = buildEvaluateJobVars({
-    profile,
-    rules: criteriaRules,
+    profile: ctx.profile,
+    rules: ctx.rules,
     job: goldenToJob(j),
     promptRef,
   });
