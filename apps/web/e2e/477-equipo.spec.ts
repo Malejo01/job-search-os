@@ -1,14 +1,23 @@
 import { expect, test } from "@playwright/test";
-import { login, loginAsSecondUser } from "./helpers";
+import { ensureSecondUser, loginAsSecondUser, removeSecondUser } from "./helpers";
 import { ensureOffUser, loginAsOffUser } from "./voz-helpers";
 
 /**
  * Flujo 477 (R35-06): el panel de equipo `/equipo`, de solo lectura. Lo ve quien ve `/recorrido` (admins y
- * testers); el resto recibe el 404. La persona B es tester en local; la A y la persona sin rol (`OFF_USER`) no.
+ * testers); el resto recibe el 404. La persona B es tester en local y en el CI; la persona sin rol (`OFF_USER`), no.
+ * La A no se usa: en local no tiene rol y en el CI es admin, así que su respuesta depende del entorno.
  *
  * Tester: ve los cuatro bloques y ningún formulario ni botón de acción (solo links: los filtros del informe, el
  * resto es navegación). No se verifican números exactos, solo estructura. Sin red, datos inventados.
  */
+test.describe.configure({ mode: "serial" });
+test.beforeAll(async () => {
+  await ensureSecondUser();
+});
+test.afterAll(async () => {
+  await removeSecondUser();
+});
+
 test.describe("Flujo 477: panel de equipo", () => {
   test("el tester ve los cuatro bloques, sin formularios ni botones de acción", async ({
     page,
@@ -76,15 +85,6 @@ test.describe("Flujo 477: panel de equipo", () => {
     const equipo = mas.getByRole("link", { name: /^Equipo/ });
     await expect(equipo).toBeVisible();
     await expect(equipo).toHaveAttribute("href", "/equipo");
-  });
-
-  test("la persona A (sin rol en local) no entra: 404", async ({ page }) => {
-    await login(page);
-    const response = await page.goto("/equipo");
-    expect(response?.status()).toBe(404);
-    await expect(page.getByTestId("equipo")).toHaveCount(0);
-    await page.goto("/settings/perfil");
-    await expect(page.getByTestId("mas").getByRole("link", { name: /^Equipo/ })).toHaveCount(0);
   });
 
   test("una cuenta sin rol no entra: 404 y sin el link en el menú", async ({ page }) => {

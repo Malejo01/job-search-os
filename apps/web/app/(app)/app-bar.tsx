@@ -24,14 +24,18 @@ export function AppBar({
   const pathname = usePathname();
   const cabecera = pathname === "/hoy";
   // El detalle en el celular arranca con su propia cabecera índigo (detalle-cel.png, C10-8)
-  const detalle = DETAIL.test(pathname) && !adminTools;
+  // Con «Invitar» o «Asistente» (admins) la barra sí se ve en el detalle del celular, pero no queda
+  // fija: el encabezado fijo del detalle va pegado arriba de la pantalla (R35-01).
+  const enDetalle = DETAIL.test(pathname);
+  const detalle = enDetalle && !adminTools;
+  const fijaEnCel = !(enDetalle && adminTools);
   return (
     <header
       data-cabecera={cabecera ? "true" : undefined}
       className={`${
         cabecera
           ? "bg-ink pt-4 text-on-ink sm:pt-[18px]"
-          : "sticky top-0 z-20 bg-ink pt-4 pb-3.5 text-on-ink sm:py-3.5"
+          : `sticky top-0 z-20 bg-ink pt-4 pb-3.5 text-on-ink sm:py-3.5 ${fijaEnCel ? "" : "max-sm:static"}`
       } ${detalle ? "max-sm:hidden" : ""}`}
     >
       {children}
