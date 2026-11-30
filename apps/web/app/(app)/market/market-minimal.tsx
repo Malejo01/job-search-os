@@ -1,22 +1,20 @@
-import { formatSalaryAmount, type MarketMinimal } from "@job-search-os/pipeline";
+import { buildMarketCharts, type MarketMinimal } from "@job-search-os/pipeline";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { buttonClasses, cardClasses } from "@/components/ui";
 import { MERCADO_TEXTOS as T } from "@/lib/textos-rediseno";
-import { BarGrow } from "./bar-grow";
+import { BigNumbers, Donut, SalaryRanges, SkillsRanking, StackedBar } from "./charts/charts";
 
 /**
- * `/market` mínimo (R34-03). Server Component: una sola página, cuatro bloques y cada uno termina en una
- * acción. Cada barra va con su número en texto (la barra es decoración, `aria-hidden`). Con menos de 10
- * avisos no hay gráfico: solo los números y el aviso de que todavía hay pocos datos.
+ * `/market` mínimo (R34-03) con gráficos (R35-04). Server Component: una sola página, cuatro bloques y cada uno
+ * termina en una acción. Cada gráfico es SVG armado en el servidor (`./charts/charts.tsx`), lleva sus números en
+ * texto y una tabla con los mismos datos. Con menos de 10 avisos no hay gráfico: solo los números y el aviso de
+ * que todavía hay pocos datos.
  */
 const NF = new Intl.NumberFormat("es-AR");
-const TRACK =
-  "h-2 w-full overflow-hidden rounded-badge bg-surface-muted ring-1 ring-inset ring-line";
 
 const fill = (text: string, values: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ""));
-const pct = (n: number, d: number) => (d > 0 ? Math.round((n / d) * 100) : 0);
 const ofertas = (n: number) => (n === 1 ? "oferta" : "ofertas");
 
 /** «2026-11-27T12:00:00Z» -> «27/11/2026» */
@@ -65,21 +63,6 @@ function ActionLink({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
-function BarRow({ label, count, total }: { label: string; count: number; total: number }) {
-  const share = pct(count, total);
-  return (
-    <li className="flex min-w-0 flex-col gap-1">
-      <span className="break-words text-sm text-fg">{label}</span>
-      <div aria-hidden="true" className={TRACK}>
-        <BarGrow
-          className="h-full rounded-badge bg-fg"
-          style={{ width: count > 0 ? `max(${share}%, 4px)` : "0px" }}
-        />
-      </div>
-    </li>
-  );
-}
-
 export function MarketMinimalView({ market, label }: { market: MarketMinimal; label: string }) {
   const { vigentes } = market;
 
@@ -94,18 +77,19 @@ export function MarketMinimalView({ market, label }: { market: MarketMinimal; la
     );
   }
 
-  const chart = market.enoughForChart;
-  const modalityRows = [
-    ["remoto", T.modalidad.remoto],
-    ["hibrido", T.modalidad.hibrido],
-    ["presencial", T.modalidad.presencial],
-    ["desconocida", T.modalidad.desconocida],
-  ] as const;
-  const originRows = [
-    ["tomable", T.modalidad.tomable],
-    ["noDice", T.modalidad.noDice],
-    ["otros", T.modalidad.otros],
-  ] as const;
+  const built = buildMarketCharts(market);
+  const charts = built.level === "ok" ? built : null;
+  const modalityLabels = {
+    remoto: T.modalidad.remoto,
+    hibrido: T.modalidad.hibrido,
+    presencial: T.modalidad.presencial,
+    desconocida: T.modalidad.desconocida,
+  };
+  const originLabels = {
+    tomable: T.modalidad.tomable,
+    noDice: T.modalidad.noDice,
+    otros: T.modalidad.otros,
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -120,15 +104,19 @@ export function MarketMinimalView({ market, label }: { market: MarketMinimal; la
           </div>
         }
       >
-        <ul className="flex flex-col gap-1 text-base">
-          <li>{fill(T.ofertas.hay, { n: NF.format(vigentes), ofertas: ofertas(vigentes) })}</li>
-          <li>{fill(T.ofertas.podesTomar, { n: NF.format(market.tomables) })}</li>
-          <li>{fill(T.ofertas.paraEmpezar, { n: NF.format(market.paraEmpezar) })}</li>
-        </ul>
+        {charts ? (
+          <BigNumbers charts={charts} />
+        ) : (
+          <ul className="flex flex-col gap-1 text-base">
+            <li>{fill(T.ofertas.hay, { n: NF.format(vigentes), ofertas: ofertas(vigentes) })}</li>
+            <li>{fill(T.ofertas.podesTomar, { n: NF.format(market.tomables) })}</li>
+            <li>{fill(T.ofertas.paraEmpezar, { n: NF.format(market.paraEmpezar) })}</li>
+          </ul>
+        )}
         <p className="text-sm text-fg-muted">{T.ofertas.nota}</p>
       </Block>
 
-      {chart ? null : (
+      {charts ? null : (
         <p role="note" data-testid="market-pocos" className="text-sm text-fg-muted">
           {T.pocos}
         </p>
@@ -140,38 +128,17 @@ export function MarketMinimalView({ market, label }: { market: MarketMinimal; la
         market={market}
         action={<ActionLink href="/settings/skills">{T.habilidades.cargar}</ActionLink>}
       >
-        {!chart ? null : market.skills.length === 0 ? (
+        {!charts ? null : charts.skills.top.length === 0 ? (
           <p className="text-sm text-fg-muted">{T.habilidades.sinDatos}</p>
         ) : (
           <>
             <p className="text-sm text-fg">
               {fill(T.habilidades.resumen, {
-                n: market.skillsHave,
-                total: market.skills.length,
+                n: charts.skills.tieneN,
+                total: charts.skills.top.length,
               })}
             </p>
-            <ul className="flex flex-col gap-3">
-              {market.skills.map((skill) => (
-                <li key={skill.slug} className="flex min-w-0 flex-col gap-1">
-                  <span className="break-words text-sm text-fg">
-                    {fill(T.habilidades.fila, {
-                      nombre: skill.name,
-                      n: NF.format(skill.jobs),
-                      total: NF.format(vigentes),
-                      pct: pct(skill.jobs, vigentes),
-                    })}
-                    {" · "}
-                    <strong>{skill.have ? T.habilidades.laTenes : T.habilidades.noLaTenes}</strong>
-                  </span>
-                  <div aria-hidden="true" className={TRACK}>
-                    <BarGrow
-                      className="h-full rounded-badge bg-fg"
-                      style={{ width: `max(${Math.min(100, pct(skill.jobs, vigentes))}%, 4px)` }}
-                    />
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <SkillsRanking charts={charts} />
           </>
         )}
       </Block>
@@ -182,39 +149,11 @@ export function MarketMinimalView({ market, label }: { market: MarketMinimal; la
         market={market}
         action={<ActionLink href="/jobs?modalidad=remoto">{T.modalidad.ver}</ActionLink>}
       >
-        {!chart ? null : (
+        {!charts ? null : (
           <>
-            <ul className="flex flex-col gap-3">
-              {modalityRows.map(([key, text]) => (
-                <BarRow
-                  key={key}
-                  count={market.modality[key]}
-                  total={vigentes}
-                  label={fill(T.modalidad.fila, {
-                    etiqueta: text,
-                    n: NF.format(market.modality[key]),
-                    ofertas: ofertas(market.modality[key]),
-                    pct: pct(market.modality[key], vigentes),
-                  })}
-                />
-              ))}
-            </ul>
+            <Donut slices={charts.modality} labels={modalityLabels} />
             <h3 className="text-sm font-bold">{T.modalidad.desdeTitulo}</h3>
-            <ul className="flex flex-col gap-3">
-              {originRows.map(([key, text]) => (
-                <BarRow
-                  key={key}
-                  count={market.origin[key]}
-                  total={vigentes}
-                  label={fill(T.modalidad.fila, {
-                    etiqueta: text,
-                    n: NF.format(market.origin[key]),
-                    ofertas: ofertas(market.origin[key]),
-                    pct: pct(market.origin[key], vigentes),
-                  })}
-                />
-              ))}
-            </ul>
+            <StackedBar slices={charts.origin} labels={originLabels} />
           </>
         )}
       </Block>
@@ -225,37 +164,17 @@ export function MarketMinimalView({ market, label }: { market: MarketMinimal; la
         market={market}
         action={<ActionLink href="/jobs">{T.sueldos.ver}</ActionLink>}
       >
-        {!chart ? null : market.salary.withSalary === 0 ? (
+        {!charts ? null : market.salary.withSalary === 0 ? (
           <p className="text-sm text-fg-muted">{T.sueldos.ninguno}</p>
         ) : (
           <>
             <p className="text-sm text-fg-muted">{T.sueldos.explicacion}</p>
-            {market.salary.groups.length === 0 ? (
+            {charts.salary.length === 0 ? (
               <p className="text-sm text-fg">{T.sueldos.pocos}</p>
             ) : (
-              <ul className="flex flex-col gap-3">
-                {market.salary.groups.map((g) => (
-                  <li key={g.currency} className="flex flex-col gap-1 text-sm text-fg">
-                    <span>
-                      {fill(T.sueldos.rango, {
-                        moneda: g.currency,
-                        desde: formatSalaryAmount(g.p25, g.currency),
-                        hasta: formatSalaryAmount(g.p75, g.currency),
-                        mediana: formatSalaryAmount(g.median, g.currency),
-                      })}
-                    </span>
-                    <span className="text-fg-muted">
-                      {fill(T.sueldos.casos, {
-                        n: NF.format(g.informed),
-                        avisos: g.informed === 1 ? T.avisoUno : T.avisoVarios,
-                        moneda: g.currency,
-                      })}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <SalaryRanges ranges={charts.salary} />
             )}
-            {market.salary.hiddenCurrencies > 0 && market.salary.groups.length > 0 ? (
+            {market.salary.hiddenCurrencies > 0 && charts.salary.length > 0 ? (
               <p className="text-sm text-fg-muted">{T.sueldos.ocultas}</p>
             ) : null}
           </>

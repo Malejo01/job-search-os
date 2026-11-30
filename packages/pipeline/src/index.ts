@@ -153,3 +153,4 @@ export * from "./admin-people";
 export * from "./publicacion";
 export * from "./job-card";
 export * from "./reevaluation/plan";
+export * from "./market-charts";
