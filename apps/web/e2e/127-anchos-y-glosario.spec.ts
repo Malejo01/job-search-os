@@ -11,7 +11,9 @@ test.describe("Flujo 127: anchos coherentes y glosario", () => {
   test("las pantallas de lectura arrancan en el mismo margen izquierdo", async ({ page }) => {
     await login(page);
     const xs: Record<string, number> = {};
-    for (const path of ["/cv", "/settings", "/settings/perfil", "/settings/skills"]) {
+    // /cv dejó de ser una pantalla de lectura: desde la R35-03 es un editor de dos columnas (secciones y vista
+    // previa) y usa el ancho de las herramientas. Su caso va en el test de abajo.
+    for (const path of ["/settings", "/settings/perfil", "/settings/skills"]) {
       await page.goto(path);
       const box = await page.getByRole("heading", { level: 1 }).first().boundingBox();
       expect(box, `h1 de ${path}`).not.toBeNull();
@@ -19,6 +21,15 @@ test.describe("Flujo 127: anchos coherentes y glosario", () => {
     }
     const values = Object.values(xs);
     expect(Math.max(...values) - Math.min(...values), JSON.stringify(xs)).toBeLessThanOrEqual(2);
+  });
+
+  test("«Tu CV» como editor usa el ancho de la página, sin pegarse al borde", async ({ page }) => {
+    await login(page);
+    await page.goto("/cv");
+    const box = await page.getByRole("heading", { level: 1 }).first().boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(16);
+    expect(box!.x).toBeLessThan(256);
   });
 
   test("Hoy y Ofertas (lista) comparten el margen izquierdo", async ({ page }) => {
