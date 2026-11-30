@@ -136,6 +136,15 @@ const PENDIENTES_CODIGO: readonly { archivo: string; codigo: ReglaTextoCodigo; q
     codigo: "impide_postular",
     quien: "R34 (admin, galería de marca)",
   },
+  // R35-07: los puntos del informe de revisión (generados de docs/beta/verificacion-informe-ani.md) describen
+  // las frases que se sacaron («Fuera …»); solo los ven testers y admins en /recorrido y /equipo.
+  ...(
+    ["predice_mejores", "descartarian", "alta_cantidad_candidatos", "impide_postular"] as const
+  ).map((codigo) => ({
+    archivo: "lib/informe-revision-datos.ts",
+    codigo,
+    quien: "R35-07 (datos generados del informe de revisión)",
+  })),
 ];
 
 function archivosFuente(dir: string, out: string[] = []): string[] {

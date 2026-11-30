@@ -155,7 +155,9 @@ describe("(a) el árbol de /equipo es de solo lectura", () => {
 
 /* ─────────── (b) quién entra ─────────── */
 
-describe("(b) quién entra", () => {
+// La importación dinámica de equipo-data arrastra adapters y pipeline: con la suite completa en paralelo pasa
+// los 5 s por defecto (R35-08).
+describe("(b) quién entra", { timeout: 30_000 }, () => {
   it("canViewRecorrido: una cuenta sin rol no entra, y si el chequeo rompe tampoco", async () => {
     const { canViewRecorrido } = await import("../lib/recorrido-access");
     mocks.reviewer = false;
